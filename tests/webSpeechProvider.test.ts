@@ -39,11 +39,43 @@ describe('WebSpeechProvider', () => {
   });
 
   it('reports unsupported via default recognitionFactory when window lacks SpeechRecognition', () => {
-    const statuses: SpeechStatus[] = [];
-    const provider = new WebSpeechProvider();
-    provider.onStatusChange((s) => statuses.push(s));
-    provider.start();
-    expect(statuses).toEqual(['unsupported']);
+    const speechDesc = Object.getOwnPropertyDescriptor(
+      window,
+      'SpeechRecognition',
+    );
+    const webkitDesc = Object.getOwnPropertyDescriptor(
+      window,
+      'webkitSpeechRecognition',
+    );
+    Object.defineProperty(window, 'SpeechRecognition', {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(window, 'webkitSpeechRecognition', {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+    try {
+      const statuses: SpeechStatus[] = [];
+      const provider = new WebSpeechProvider();
+      provider.onStatusChange((s) => statuses.push(s));
+      provider.start();
+      expect(statuses).toEqual(['unsupported']);
+    } finally {
+      if (speechDesc) {
+        Object.defineProperty(window, 'SpeechRecognition', speechDesc);
+      } else {
+        delete (window as unknown as Record<string, unknown>).SpeechRecognition;
+      }
+      if (webkitDesc) {
+        Object.defineProperty(window, 'webkitSpeechRecognition', webkitDesc);
+      } else {
+        delete (window as unknown as Record<string, unknown>)
+          .webkitSpeechRecognition;
+      }
+    }
   });
 
   it('emits final and interim transcripts from SpeechRecognition results', () => {
