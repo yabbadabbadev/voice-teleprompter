@@ -1,62 +1,88 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { EditorView } from '../src/components/EditorView';
+import { describe, it, expect, beforeEach } from 'vitest'
+import { userEvent } from 'vitest/browser'
+import { mount } from '@yabbadabbadev/pepito/react'
+import { App } from '../src/App'
+import { createFakeSpeechProvider } from './helpers/fakeSpeechProvider'
 
-describe('EditorView', () => {
-  afterEach(() => {
-    cleanup();
-  });
+describe('Editor flow (outside-in)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
 
-  it('renders textarea with aria-label "Guion", live block/word counts, and enabled start button', () => {
-    const onChange = vi.fn();
-    const onStart = vi.fn();
-    render(
-      <EditorView
-        script={'Primera frase gancho\n\nSegunda frase con cuatro palabras'}
-        onChange={onChange}
-        onStart={onStart}
-      />
-    );
+  it('updates live block/word counts, persists script across remounts, and enables Iniciar Prompter', async () => {
+    const fake = createFakeSpeechProvider()
+    const scriptText =
+      'Primera frase gancho\n\nSegunda frase con cuatro palabras'
+    const screen = await mount(<App speechProvider={fake.provider} />)
 
-    const textarea = screen.getByLabelText('Guion') as HTMLTextAreaElement;
-    expect(textarea.value).toBe('Primera frase gancho\n\nSegunda frase con cuatro palabras');
+    const textarea = screen.getByLabelText('Guion')
+    await userEvent.fill(textarea, scriptText)
 
-    expect(screen.getByText(/2 bloques/i)).toBeTruthy();
-    expect(screen.getByText(/8 palabras/i)).toBeTruthy();
+    await expect.element(textarea).toHaveValue(scriptText)
+    await expect.element(screen.getByText(/2 bloques/i)).toBeVisible()
+    await expect.element(screen.getByText(/8 palabras/i)).toBeVisible()
 
-    const startButton = screen.getByRole('button', { name: /Iniciar Prompter/i }) as HTMLButtonElement;
-    expect(startButton.disabled).toBe(false);
+    const startButton = screen.getByRole('button', {
+      name: /Iniciar Prompter/i,
+    })
+    await expect.element(startButton).toBeEnabled()
 
-    fireEvent.click(startButton);
-    expect(onStart).toHaveBeenCalledTimes(1);
+    // Unmount and remount to confirm localStorage persistence
+    await screen.unmount()
+    const remounted = await mount(<App speechProvider={fake.provider} />)
+    await expect.element(remounted.getByLabelText('Guion')).toHaveValue(scriptText)
+    await expect.element(remounted.getByText(/2 bloques/i)).toBeVisible()
+    await expect.element(remounted.getByText(/8 palabras/i)).toBeVisible()
 
-    fireEvent.change(textarea, { target: { value: 'Nuevo guion' } });
-    expect(onChange).toHaveBeenCalledWith('Nuevo guion');
-  });
+    await userEvent.click(
+      remounted.getByRole('button', { name: /Iniciar Prompter/i }),
+    )
+    await expect
+      .element(remounted.getByTestId('prompter-canvas'))
+      .toBeVisible()
+    expect(fake.getStartCount()).toBe(1)
+  })
 
-  it('disables Iniciar Prompter and ignores Cmd/Ctrl+Enter when script has zero tokens', () => {
-    const onStart = vi.fn();
-    render(<EditorView script="   ---   " onChange={vi.fn()} onStart={onStart} />);
+  it('disables Iniciar Prompter and ignores Ctrl+Enter / Meta+Enter when script has zero tokens', async () => {
+    const fake = createFakeSpeechProvider()
+    const screen = await mount(<App speechProvider={fake.provider} />)
 
-    expect(screen.getByText(/0 bloques/i)).toBeTruthy();
-    expect(screen.getByText(/0 palabras/i)).toBeTruthy();
+    const textarea = screen.getByLabelText('Guion')
+    await userEvent.fill(textarea, '   ---   ')
 
-    const startButton = screen.getByRole('button', { name: /Iniciar Prompter/i }) as HTMLButtonElement;
-    expect(startButton.disabled).toBe(true);
+    await expect.element(screen.getByText(/0 bloques/i)).toBeVisible()
+    await expect.element(screen.getByText(/0 palabras/i)).toBeVisible()
+    await expect
+      .element(screen.getByRole('button', { name: /Iniciar Prompter/i }))
+      .toBeDisabled()
 
-    const textarea = screen.getByLabelText('Guion');
-    fireEvent.keyDown(textarea, { key: 'Enter', metaKey: true });
-    fireEvent.keyDown(textarea, { key: 'Enter', ctrlKey: true });
-    expect(onStart).not.toHaveBeenCalled();
-  });
+    await userEvent.click(textarea)
+    await userEvent.keyboard('{Control>}{Enter}{/Control}')
+    await userEvent.keyboard('{Meta>}{Enter}{/Meta}')
 
-  it('starts prompter on Cmd+Enter or Ctrl+Enter when script has tokens', () => {
-    const onStart = vi.fn();
-    render(<EditorView script="Hola mundo" onChange={vi.fn()} onStart={onStart} />);
+    await expect.element(textarea).toBeVisible()
+    expect(fake.getStartCount()).toBe(0)
+  })
 
-    const textarea = screen.getByLabelText('Guion');
-    fireEvent.keyDown(textarea, { key: 'Enter', metaKey: true });
-    fireEvent.keyDown(textarea, { key: 'Enter', ctrlKey: true });
-    expect(onStart).toHaveBeenCalledTimes(2);
-  });
-});
+  it('starts prompter on Ctrl+Enter and Meta+Enter when script has tokens', async () => {
+    const fake = createFakeSpeechProvider()
+    const screen = await mount(<App speechProvider={fake.provider} />)
+
+    const textarea = screen.getByLabelText('Guion')
+    await userEvent.fill(textarea, 'Hola mundo')
+    await userEvent.click(textarea)
+    await userEvent.keyboard('{Control>}{Enter}{/Control}')
+
+    await expect.element(screen.getByTestId('prompter-canvas')).toBeVisible()
+    expect(fake.getStartCount()).toBe(1)
+
+    await userEvent.keyboard('{Escape}')
+    await expect.element(screen.getByLabelText('Guion')).toBeVisible()
+
+    await userEvent.click(screen.getByLabelText('Guion'))
+    await userEvent.keyboard('{Meta>}{Enter}{/Meta}')
+
+    await expect.element(screen.getByTestId('prompter-canvas')).toBeVisible()
+    expect(fake.getStartCount()).toBe(2)
+  })
+})
