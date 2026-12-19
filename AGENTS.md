@@ -13,8 +13,10 @@ Lean ground rules auto-loaded by AI agents working on `yabbadabbadev/voice-telep
 
 - `npm install` / `npm ci` — install dependencies
 - `npm run dev` — start Vite dev server
-- `npm test` — run Vitest suite once
+- `npm run lint` — run Oxlint across the repository
+- `npm test -- --run` — run Vitest suite once (`npm test` starts watch mode)
 - `npm run build` — typecheck (`tsc -b`) and build production bundle
+- `npm run preview` — preview production build locally
 
 ## Architectural Guardrails
 
