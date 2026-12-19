@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlignmentEngine } from '../core/alignmentEngine';
 import type {
   AlignmentResult,
@@ -61,16 +61,17 @@ export function PrompterView({
   }>({ finalText: '', interimText: '' });
   const [lastAlignment, setLastAlignment] = useState<AlignmentResult | null>(null);
 
-  const ownedProviderRef = useRef<SpeechProvider | null>(null);
-  const provider = useMemo(() => {
-    if (speechProvider) {
-      return speechProvider;
-    }
-    if (!ownedProviderRef.current) {
-      ownedProviderRef.current = new WebSpeechProvider({ lang: settings.lang });
-    }
-    return ownedProviderRef.current;
-  }, [speechProvider]);
+  const [prevScript, setPrevScript] = useState(script);
+  if (prevScript !== script) {
+    setPrevScript(script);
+    setCursorWordIndex(0);
+    setLastAlignment(null);
+  }
+
+  const [defaultProvider] = useState<SpeechProvider>(
+    () => speechProvider ?? new WebSpeechProvider({ lang: settings.lang })
+  );
+  const provider = speechProvider ?? defaultProvider;
 
   const engineRef = useRef<AlignmentEngine | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -90,16 +91,22 @@ export function PrompterView({
   const manualPauseUntilRef = useRef(0);
   const wheelRafRef = useRef<number | null>(null);
 
-  settingsRef.current = settings;
-  statusRef.current = status;
-  autoScrollRef.current = autoScrollActive;
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
+  useEffect(() => {
+    statusRef.current = status;
+  }, [status]);
+
+  useEffect(() => {
+    autoScrollRef.current = autoScrollActive;
+  }, [autoScrollActive]);
 
   // Reset engine when script changes.
   useEffect(() => {
     engineRef.current = new AlignmentEngine(script);
     cursorRef.current = 0;
-    setCursorWordIndex(0);
-    setLastAlignment(null);
   }, [script]);
 
   // Keep speech provider locale in sync with settings.
