@@ -316,7 +316,12 @@ select {
   place-items: center;
   border-radius: var(--radius-md);
   border: 2px dashed var(--accent-primary);
-  background-color: var(--accent-active-bg);
+  background-color: color-mix(
+    in srgb,
+    var(--accent-primary) 16%,
+    color-mix(in srgb, var(--bg-surface) 90%, transparent)
+  );
+  backdrop-filter: blur(4px);
   color: var(--text-primary);
   font-size: 1.05rem;
   font-weight: 600;
@@ -378,6 +383,10 @@ select {
   .editor-import-confirm {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .editor-import-confirm-text {
+    flex: 0 0 auto;
   }
 
   .editor-import-actions {

@@ -22,11 +22,6 @@ export type ScriptFileValidationResult =
 
 export type ScriptImportMode = 'replace' | 'append'
 
-function extractExtension(name: string): string | null {
-  const lastDot = name.lastIndexOf('.')
-  return lastDot > 0 ? name.slice(lastDot).toLowerCase() : null
-}
-
 function normalizeMimeType(mime: string): string {
   return mime.split(';', 1)[0].trim().toLowerCase()
 }
@@ -47,12 +42,15 @@ export function validateScriptFileSelection(
   }
 
   const file = files[0]
-  const extension = extractExtension(file.name)
+  const lastDot = file.name.lastIndexOf('.')
+  const isBareDotfile = lastDot === 0
+  const extension = lastDot > 0 ? file.name.slice(lastDot).toLowerCase() : null
   const mime = normalizeMimeType(file.type)
   const isSupportedFormat =
-    extension !== null
+    !isBareDotfile &&
+    (extension !== null
       ? ALLOWED_SCRIPT_EXTENSIONS.has(extension)
-      : ALLOWED_SCRIPT_MIME_TYPES.has(mime)
+      : ALLOWED_SCRIPT_MIME_TYPES.has(mime))
 
   if (!isSupportedFormat) {
     return {

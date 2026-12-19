@@ -46,6 +46,8 @@ export function EditorView({
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const shouldFocusConfirmRef = useRef(false);
   const dragDepthRef = useRef(0);
   const importRequestIdRef = useRef(0);
   const scriptRef = useRef(script);
@@ -57,6 +59,13 @@ export function EditorView({
   useEffect(() => {
     scriptRef.current = script;
   }, [script]);
+
+  useEffect(() => {
+    if (pendingImport && shouldFocusConfirmRef.current) {
+      shouldFocusConfirmRef.current = false;
+      confirmRef.current?.focus();
+    }
+  }, [pendingImport]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
@@ -109,6 +118,7 @@ export function EditorView({
       return;
     }
 
+    shouldFocusConfirmRef.current = true;
     setPendingImport({
       fileName: file.name,
       content: normalized,
@@ -272,13 +282,14 @@ export function EditorView({
 
         {pendingImport && (
           <div
+            ref={confirmRef}
             className="editor-import-confirm"
             role="region"
             aria-label="Confirmar importación de guion"
             tabIndex={-1}
             onKeyDown={handleConfirmKeyDown}
           >
-            <p className="editor-import-confirm-text">
+            <p className="editor-import-confirm-text" aria-live="polite">
               Ya hay un guion en el editor. ¿Qué quieres hacer con «{pendingImport.fileName}»?
             </p>
             <div className="editor-import-actions">

@@ -60,6 +60,8 @@ describe('scriptDocument', () => {
       { name: 'doc.pdf', type: 'text/plain', size: 100 },
       { name: 'guion.', type: 'text/plain', size: 100 },
       { name: '.env', type: '', size: 100 },
+      { name: '.env', type: 'text/plain', size: 100 },
+      { name: '.gitignore', type: 'text/markdown', size: 100 },
       { name: 'data.json', type: 'application/json', size: 100 },
     ]) {
       expect(validateScriptFileSelection([file])).toEqual({

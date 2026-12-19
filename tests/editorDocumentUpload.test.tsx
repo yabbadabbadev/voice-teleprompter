@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
 import { mount } from '@yabbadabbadev/pepito/react'
 import '../src/styles/tokens.css'
 import '../src/styles/app.css'
@@ -64,6 +64,10 @@ describe('Editor document upload (outside-in)', () => {
     localStorage.clear()
   })
 
+  afterEach(async () => {
+    await page.viewport(1280, 720)
+  })
+
   it('loads a dropped .md file literally into an empty editor, updates counts, and persists in localStorage', async () => {
     const fake = createFakeSpeechProvider()
     const screen = await mount(<App speechProvider={fake.provider} />)
@@ -126,6 +130,8 @@ describe('Editor document upload (outside-in)', () => {
     dispatchFileDragEvent(dropzone as Element, 'dragenter', [file])
     const overlay = screen.getByText('Suelta tu archivo .txt o .md aquí')
     await expect.element(overlay).toBeVisible()
+    const overlayStyle = getComputedStyle(overlay.element())
+    expect(overlayStyle.backdropFilter).toContain('blur(')
 
     // Nested enter/leave inside textarea must keep the overlay visible
     dispatchFileDragEvent(textarea.element(), 'dragenter', [file])
@@ -193,10 +199,15 @@ describe('Editor document upload (outside-in)', () => {
     await expect.element(textarea).toHaveFocus()
     expect(localStorage.getItem('voice-teleprompter:script')).toBe('Guion actual')
 
-    // Escape inside confirmation cancels and restores focus
+    // Escape immediately after dropping cancels without requiring an extra click first
     dispatchFileDragEvent(textarea.element(), 'drop', [extraFile])
     await expect.element(confirmRegion).toBeVisible()
-    await userEvent.click(confirmRegion)
+    await expect.element(confirmRegion).toHaveFocus()
+    await expect
+      .element(
+        confirmRegion.element().querySelector('[aria-live="polite"]') as HTMLElement | null,
+      )
+      .toBeVisible()
     await userEvent.keyboard('{Escape}')
     await expect.element(confirmRegion).not.toBeInTheDocument()
     await expect.element(textarea).toHaveValue('Guion actual')
@@ -345,5 +356,25 @@ describe('Editor document upload (outside-in)', () => {
     await expect.element(confirmRegion).toMatchTextContent(/rapido\.txt/)
     await userEvent.click(screen.getByRole('button', { name: 'Reemplazar' }))
     await expect.element(textarea).toHaveValue('Contenido rapido')
+  })
+
+  it('keeps confirmation text compact (no 240px flex-basis height blowup) on narrow viewports', async () => {
+    await page.viewport(320, 568)
+    const fake = createFakeSpeechProvider()
+    const screen = await mount(<App speechProvider={fake.provider} />)
+
+    const textarea = screen.getByLabelText('Guion')
+    await userEvent.fill(textarea, 'Guion actual')
+    dispatchFileDragEvent(textarea.element(), 'drop', [
+      new File(['Nuevo'], 'extra.txt', { type: 'text/plain' }),
+    ])
+
+    const confirmRegion = screen.getByRole('region', {
+      name: 'Confirmar importación de guion',
+    })
+    await expect.element(confirmRegion).toBeVisible()
+    const promptText = confirmRegion.element().querySelector('.editor-import-confirm-text')
+    expect(promptText).not.toBeNull()
+    expect(promptText!.getBoundingClientRect().height).toBeLessThan(120)
   })
 })
