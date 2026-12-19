@@ -19,6 +19,8 @@ export interface PrompterViewProps {
   onUpdateSettings: (patch: Partial<PrompterSettings>) => void;
   onExit: () => void;
   speechProvider?: SpeechProvider;
+  shortcutsOpen: boolean;
+  onOpenShortcuts: () => void;
 }
 
 const MIN_FONT_SIZE_PX = 20;
@@ -49,6 +51,8 @@ export function PrompterView({
   onUpdateSettings,
   onExit,
   speechProvider,
+  shortcutsOpen,
+  onOpenShortcuts,
 }: PrompterViewProps) {
   const [cursorWordIndex, setCursorWordIndex] = useState(0);
   const [status, setStatus] = useState<SpeechStatus>('idle');
@@ -387,6 +391,9 @@ export function PrompterView({
   // Global keyboard shortcuts while in PrompterView.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (shortcutsOpen) {
+        return;
+      }
       if (event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
@@ -457,6 +464,7 @@ export function PrompterView({
     handleToggleDebug,
     handleToggleListening,
     handleToggleMirror,
+    shortcutsOpen,
   ]);
 
   const currentBlockIndex =
@@ -484,12 +492,14 @@ export function PrompterView({
         autoScrollActive={autoScrollActive}
         settings={settings}
         debugOpen={debugOpen}
+        shortcutsOpen={shortcutsOpen}
         onToggleListening={handleToggleListening}
         onToggleAutoScroll={handleToggleAutoScroll}
         onAdjustFontSize={handleAdjustFontSize}
         onUpdateSettings={onUpdateSettings}
         onToggleMirror={handleToggleMirror}
         onToggleDebug={handleToggleDebug}
+        onOpenShortcuts={onOpenShortcuts}
         onExit={handleExit}
       />
 

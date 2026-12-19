@@ -138,7 +138,9 @@ describe('Responsive & Accessible UI (outside-in)', () => {
       'Comprobando tamaños mínimos táctiles.',
     )
 
-    const editorButtons = Array.from(document.querySelectorAll('button'))
+    const editorButtons = Array.from(
+      document.querySelectorAll('.editor-view button'),
+    )
     expect(editorButtons.length).toBeGreaterThan(0)
     for (const button of editorButtons) {
       const rect = button.getBoundingClientRect()

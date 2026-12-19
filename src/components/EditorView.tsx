@@ -5,12 +5,18 @@ export interface EditorViewProps {
   script: string;
   onChange: (text: string) => void;
   onStart: () => void;
+  onOpenShortcuts: () => void;
 }
 
 /**
  * Plain-text dark-mode script editor showing live hook-block and word counts.
  */
-export function EditorView({ script, onChange, onStart }: EditorViewProps) {
+export function EditorView({
+  script,
+  onChange,
+  onStart,
+  onOpenShortcuts,
+}: EditorViewProps) {
   const parsed = parseScript(script);
   const blockCount = parsed.blocks.length;
   const wordCount = parsed.tokens.length;
@@ -46,6 +52,16 @@ export function EditorView({ script, onChange, onStart }: EditorViewProps) {
               {wordCount} {wordCount === 1 ? 'palabra' : 'palabras'}
             </span>
           </div>
+          <button
+            type="button"
+            className="editor-shortcuts-button"
+            onClick={onOpenShortcuts}
+            aria-label="Atajos de teclado"
+            aria-haspopup="dialog"
+            title="Ver atajos de teclado (?)"
+          >
+            ?
+          </button>
           <button
             type="button"
             className="editor-start-button"

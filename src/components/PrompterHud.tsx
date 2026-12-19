@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import type { PrompterSettings, SpeechStatus } from '../core/types';
 
 export interface PrompterHudProps {
@@ -6,12 +6,14 @@ export interface PrompterHudProps {
   autoScrollActive: boolean;
   settings: PrompterSettings;
   debugOpen: boolean;
+  shortcutsOpen: boolean;
   onToggleListening: () => void;
   onToggleAutoScroll: () => void;
   onAdjustFontSize: (delta: number) => void;
   onUpdateSettings: (patch: Partial<PrompterSettings>) => void;
   onToggleMirror: () => void;
   onToggleDebug: () => void;
+  onOpenShortcuts: () => void;
   onExit: () => void;
 }
 
@@ -32,15 +34,16 @@ export function PrompterHud({
   autoScrollActive,
   settings,
   debugOpen,
+  shortcutsOpen,
   onToggleListening,
   onToggleAutoScroll,
   onAdjustFontSize,
   onUpdateSettings,
   onToggleMirror,
   onToggleDebug,
+  onOpenShortcuts,
   onExit,
 }: PrompterHudProps) {
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const autoScrollSpeedId = useId();
   const columnWidthId = useId();
 
@@ -157,66 +160,17 @@ export function PrompterHud({
           Debug
         </button>
 
-        <div className="hud-shortcuts-wrapper">
-          <button
-            type="button"
-            className="hud-button hud-button-compact"
-            onClick={() => setShortcutsOpen((prev) => !prev)}
-            aria-label="Atajos de teclado"
-            aria-expanded={shortcutsOpen}
-            title="Ver atajos de teclado"
-          >
-            ?
-          </button>
-
-          {shortcutsOpen && (
-            <div
-              className="hud-shortcuts-popover"
-              role="dialog"
-              aria-label="Atajos de teclado"
-            >
-              <div className="hud-shortcuts-title">Atajos de teclado</div>
-              <dl className="hud-shortcuts-list">
-                <div className="hud-shortcut-row">
-                  <dt>Espacio</dt>
-                  <dd>Pausar / Escuchar</dd>
-                </div>
-                <div className="hud-shortcut-row">
-                  <dt>R</dt>
-                  <dd>Reiniciar bloque actual</dd>
-                </div>
-                <div className="hud-shortcut-row">
-                  <dt>S</dt>
-                  <dd>Auto-scroll constante</dd>
-                </div>
-                <div className="hud-shortcut-row">
-                  <dt>↑ / ↓</dt>
-                  <dd>Scroll manual y re-anclaje</dd>
-                </div>
-                <div className="hud-shortcut-row">
-                  <dt>M</dt>
-                  <dd>Espejo horizontal</dd>
-                </div>
-                <div className="hud-shortcut-row">
-                  <dt>D</dt>
-                  <dd>Panel de depuración</dd>
-                </div>
-                <div className="hud-shortcut-row">
-                  <dt>+ / -</dt>
-                  <dd>Tamaño de fuente</dd>
-                </div>
-                <div className="hud-shortcut-row">
-                  <dt>Click</dt>
-                  <dd>Saltar a una palabra</dd>
-                </div>
-                <div className="hud-shortcut-row">
-                  <dt>Esc</dt>
-                  <dd>Volver al editor</dd>
-                </div>
-              </dl>
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          className="hud-button hud-button-compact"
+          onClick={onOpenShortcuts}
+          aria-label="Atajos de teclado"
+          aria-haspopup="dialog"
+          aria-expanded={shortcutsOpen}
+          title="Ver atajos de teclado (?)"
+        >
+          ?
+        </button>
 
         <button
           type="button"
