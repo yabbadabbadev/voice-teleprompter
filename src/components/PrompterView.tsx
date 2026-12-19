@@ -10,6 +10,7 @@ import type {
   TranscriptEvent,
 } from '../core/types';
 import { WebSpeechProvider } from '../speech/webSpeechProvider';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { DebugDrawer } from './DebugDrawer';
 import { PrompterHud } from './PrompterHud';
 
@@ -64,6 +65,7 @@ export function PrompterView({
     interimText: string;
   }>({ finalText: '', interimText: '' });
   const [lastAlignment, setLastAlignment] = useState<AlignmentResult | null>(null);
+  const isOnline = useOnlineStatus();
 
   const [prevScript, setPrevScript] = useState(script);
   if (prevScript !== script) {
@@ -503,9 +505,21 @@ export function PrompterView({
         onExit={handleExit}
       />
 
-      {fallbackNotice && (
-        <div className="prompter-notice" role="status" aria-live="polite">
-          {fallbackNotice}
+      {(!isOnline || fallbackNotice) && (
+        <div className="prompter-notices">
+          {!isOnline && (
+            <div className="offline-notice" role="status" aria-live="polite">
+              <span className="offline-notice-dot" aria-hidden="true" />
+              <span>
+                Sin conexión: la edición y el auto-scroll siguen funcionando; el reconocimiento de voz requiere red.
+              </span>
+            </div>
+          )}
+          {fallbackNotice && (
+            <div className="prompter-notice" role="status" aria-live="polite">
+              {fallbackNotice}
+            </div>
+          )}
         </div>
       )}
 

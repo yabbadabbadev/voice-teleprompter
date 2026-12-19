@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#0a0a0a" />
+  <rect x="44" y="44" width="424" height="424" rx="84" fill="#111111" stroke="#222222" stroke-width="6" />
+  <!-- Dimmed read line -->
+  <rect x="132" y="150" width="248" height="28" rx="14" fill="#f5f5f5" fill-opacity="0.32" />
+  <!-- Active reading line highlight -->
+  <rect x="96" y="218" width="320" height="76" rx="22" fill="#38bdf8" fill-opacity="0.18" stroke="#38bdf8" stroke-width="6" />
+  <!-- Reading zone marker triangle -->
+  <path d="M126 239 L160 256 L126 273 Z" fill="#38bdf8" />
+  <!-- Active spoken line bar -->
+  <rect x="180" y="242" width="206" height="28" rx="14" fill="#38bdf8" />
+  <!-- Upcoming lines -->
+  <rect x="132" y="334" width="248" height="28" rx="14" fill="#f5f5f5" fill-opacity="0.88" />
+</svg>

@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { parseScript } from '../core/scriptParser';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
 export interface EditorViewProps {
   script: string;
@@ -21,6 +22,7 @@ export function EditorView({
   const blockCount = parsed.blocks.length;
   const wordCount = parsed.tokens.length;
   const canStart = wordCount > 0;
+  const isOnline = useOnlineStatus();
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
@@ -72,6 +74,15 @@ export function EditorView({
           </button>
         </div>
       </header>
+
+      {!isOnline && (
+        <div className="offline-notice" role="status" aria-live="polite">
+          <span className="offline-notice-dot" aria-hidden="true" />
+          <span>
+            Sin conexión: la edición y el auto-scroll siguen funcionando; el reconocimiento de voz requiere red.
+          </span>
+        </div>
+      )}
 
       <div className="editor-body">
         <label htmlFor="script-editor" className="editor-label">
