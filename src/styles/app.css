@@ -420,7 +420,7 @@ select {
 
 .hud-button-compact {
   padding: 5px 8px;
-  min-width: 30px;
+  min-inline-size: max(30px, var(--target-size));
 }
 
 .hud-button-exit {

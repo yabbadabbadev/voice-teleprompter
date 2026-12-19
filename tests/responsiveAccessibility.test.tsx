@@ -172,5 +172,27 @@ describe('Responsive & Accessible UI (outside-in)', () => {
         `HUD button "${button.textContent?.trim() || button.getAttribute('aria-label')}" height`,
       ).toBeGreaterThanOrEqual(24)
     }
+
+    // Verify coarse-pointer --target-size (44px) is not overridden by .hud-button-compact
+    document.documentElement.style.setProperty('--target-size', '44px')
+    try {
+      const compactButtons = Array.from(
+        document.querySelectorAll('.hud-button-compact'),
+      )
+      expect(compactButtons.length).toBeGreaterThan(0)
+      for (const button of compactButtons) {
+        const rect = button.getBoundingClientRect()
+        expect(
+          rect.width,
+          `Compact HUD button "${button.textContent?.trim() || button.getAttribute('aria-label')}" coarse width`,
+        ).toBeGreaterThanOrEqual(44)
+        expect(
+          rect.height,
+          `Compact HUD button "${button.textContent?.trim() || button.getAttribute('aria-label')}" coarse height`,
+        ).toBeGreaterThanOrEqual(44)
+      }
+    } finally {
+      document.documentElement.style.removeProperty('--target-size')
+    }
   })
 })
