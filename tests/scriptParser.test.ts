@@ -72,4 +72,14 @@ describe('scriptParser', () => {
       text: 'Hola mundo',
     });
   });
+
+  it('handles words matching Object.prototype property names like constructor', () => {
+    const script = parseScript('El constructor habla');
+    expect(script.tokens.map((t) => t.normalized)).toEqual([
+      'el',
+      'constructor',
+      'habla',
+    ]);
+    expect(script.tokens[1].phonetic).toBe('constructor');
+  });
 });

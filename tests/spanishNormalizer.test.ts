@@ -30,6 +30,9 @@ describe('spanishNormalizer', () => {
     expect(normalizeSpanishNumber('ciento')).toBe('100');
     expect(normalizeSpanishNumber('mil')).toBe('1000');
     expect(normalizeSpanishNumber('camara')).toBe('camara');
+    expect(normalizeSpanishNumber('constructor')).toBe('constructor');
+    expect(normalizeSpanishToken('constructor')).toBe('constructor');
+    expect(normalizeSpanishToken('toString')).toBe('tostring');
   });
 
   it('maps Spanish phonetic equivalences (v->b, silent leading h)', () => {
