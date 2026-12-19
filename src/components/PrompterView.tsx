@@ -72,9 +72,16 @@ export function PrompterView({
     return ownedProviderRef.current;
   }, [speechProvider]);
 
-  const engineRef = useRef<AlignmentEngine>(new AlignmentEngine(script));
+  const engineRef = useRef<AlignmentEngine | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const wordElementsRef = useRef<Map<number, HTMLSpanElement>>(new Map());
+
+  const getEngine = useCallback((): AlignmentEngine => {
+    if (!engineRef.current) {
+      engineRef.current = new AlignmentEngine(script);
+    }
+    return engineRef.current;
+  }, [script]);
 
   const cursorRef = useRef(0);
   const statusRef = useRef<SpeechStatus>('idle');
@@ -100,11 +107,34 @@ export function PrompterView({
     provider.setLang(settings.lang);
   }, [provider, settings.lang]);
 
-  const setCursorAndSync = useCallback((wordIndex: number) => {
-    engineRef.current.setCursor(wordIndex);
-    const synced = engineRef.current.getCursor();
-    cursorRef.current = synced;
-    setCursorWordIndex(synced);
+  const setCursorAndSync = useCallback(
+    (wordIndex: number) => {
+      const engine = getEngine();
+      engine.setCursor(wordIndex);
+      const synced = engine.getCursor();
+      cursorRef.current = synced;
+      setCursorWordIndex(synced);
+    },
+    [getEngine]
+  );
+
+  const snapScrollToWord = useCallback((wordIndex: number) => {
+    const container = scrollContainerRef.current;
+    const wordEl = wordElementsRef.current.get(wordIndex);
+    if (!container || !wordEl) {
+      return;
+    }
+    const containerRect = container.getBoundingClientRect();
+    const wordRect = wordEl.getBoundingClientRect();
+    const hasLayout =
+      containerRect.height > 0 && (wordRect.height > 0 || wordRect.width > 0);
+    if (!hasLayout) {
+      return;
+    }
+    const readingZoneOffset =
+      (containerRect.height * settingsRef.current.readingZonePercent) / 100;
+    const wordTopInScroll = wordRect.top - containerRect.top + container.scrollTop;
+    container.scrollTop = Math.max(0, wordTopInScroll - readingZoneOffset);
   }, []);
 
   // Subscribe to speech provider and start listening on mount.
@@ -119,7 +149,7 @@ export function PrompterView({
         return;
       }
 
-      const result = engineRef.current.processTranscript(event);
+      const result = getEngine().processTranscript(event);
       setLastAlignment(result);
 
       if (result.cursorWordIndex !== cursorRef.current) {
@@ -147,7 +177,7 @@ export function PrompterView({
       offStatus();
       provider.stop();
     };
-  }, [provider]);
+  }, [getEngine, provider]);
 
   const findNearestWordToReadingZone = useCallback((): number | null => {
     const container = scrollContainerRef.current;
@@ -244,26 +274,39 @@ export function PrompterView({
     if (active) {
       provider.stop();
     } else {
+      autoScrollRef.current = false;
       setAutoScrollActive(false);
       provider.start();
     }
   }, [provider]);
 
   const handleToggleAutoScroll = useCallback(() => {
-    setAutoScrollActive((prev) => {
-      const next = !prev;
-      if (next) {
-        provider.stop();
-      }
-      return next;
-    });
+    const next = !autoScrollRef.current;
+    autoScrollRef.current = next;
+    setAutoScrollActive(next);
+    if (next) {
+      provider.stop();
+    }
   }, [provider]);
 
   const handleRestartBlock = useCallback(() => {
-    const restartedIndex = engineRef.current.restartCurrentBlock();
+    const restartedIndex = getEngine().restartCurrentBlock();
     cursorRef.current = restartedIndex;
     setCursorWordIndex(restartedIndex);
-  }, []);
+    if (autoScrollRef.current) {
+      snapScrollToWord(restartedIndex);
+    }
+  }, [getEngine, snapScrollToWord]);
+
+  const handleWordClick = useCallback(
+    (wordIndex: number) => {
+      setCursorAndSync(wordIndex);
+      if (autoScrollRef.current) {
+        snapScrollToWord(wordIndex);
+      }
+    },
+    [setCursorAndSync, snapScrollToWord]
+  );
 
   const handleAdjustFontSize = useCallback(
     (delta: number) => {
@@ -501,7 +544,7 @@ export function PrompterView({
                         data-testid={`word-${token.index}`}
                         data-state={state}
                         className="prompter-word"
-                        onClick={() => setCursorAndSync(token.index)}
+                        onClick={() => handleWordClick(token.index)}
                       >
                         {token.raw}
                       </span>
