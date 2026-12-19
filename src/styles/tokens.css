@@ -25,4 +25,15 @@
 
   --radius-sm: 6px;
   --radius-md: 10px;
+
+  --target-size: 24px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --focus-ring-color: var(--accent-primary);
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
 }

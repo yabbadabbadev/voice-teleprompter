@@ -477,6 +477,8 @@ export function PrompterView({
       data-testid="prompter-canvas"
       data-mirror={settings.mirror ? 'true' : 'false'}
     >
+      <h1 className="visually-hidden">Prompter</h1>
+
       <PrompterHud
         status={status}
         autoScrollActive={autoScrollActive}
@@ -516,7 +518,7 @@ export function PrompterView({
             maxWidth: `${settings.columnWidthPx}px`,
             fontSize: `${settings.fontSizePx}px`,
             lineHeight: settings.lineHeight,
-            paddingTop: `${settings.readingZonePercent}vh`,
+            paddingTop: `${settings.readingZonePercent}dvh`,
           }}
         >
           {script.blocks.map((block) => {
