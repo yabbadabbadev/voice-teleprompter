@@ -164,6 +164,14 @@ describe('Visual ES-ISO Keyboard Shortcuts Modal (outside-in)', () => {
       .element(detail)
       .toHaveTextContent('M Espejo horizontal Prompter')
 
+    // Hover S key and verify detail area updates
+    const sButton = buttons.find((btn) => btn.textContent?.trim() === 'S')
+    expect(sButton).toBeDefined()
+    await userEvent.hover(sButton!)
+    await expect
+      .element(detail)
+      .toHaveTextContent('S Auto-scroll constante Prompter')
+
     // Focus R key and verify detail area updates
     const rButton = buttons.find(
       (btn) => btn.textContent?.trim() === 'R',
@@ -175,7 +183,7 @@ describe('Visual ES-ISO Keyboard Shortcuts Modal (outside-in)', () => {
       .toHaveTextContent('R Reiniciar bloque actual Prompter')
   })
 
-  it('supports light dismiss outside the dialog rect, ignores inside-to-outside drags, and returns focus', async () => {
+  it('supports native light dismiss outside the dialog rect and returns focus', async () => {
     const fake = createFakeSpeechProvider()
     const screen = await mount(<App speechProvider={fake.provider} />)
 
@@ -188,18 +196,8 @@ describe('Visual ES-ISO Keyboard Shortcuts Modal (outside-in)', () => {
     const dialog = document.querySelector('dialog') as HTMLDialogElement
     expect(dialog.open).toBe(true)
 
-    const rect = dialog.getBoundingClientRect()
-    const insideX = rect.left + rect.width / 2
-    const insideY = rect.top + rect.height / 2
-    const outsideX = Math.max(2, rect.left - 24)
-    const outsideY = Math.max(2, rect.top - 24)
-
-    // Dragging from inside to outside must NOT close the modal
-    dispatchPointerEvent(dialog, 'pointerdown', insideX, insideY)
-    dispatchPointerEvent(dialog, 'pointerup', outsideX, outsideY)
-    expect(dialog.open).toBe(true)
-
-    // Native light dismiss: click outside the dialog rect closes it and returns focus
+    // Native light dismiss: click outside the dialog rect closes it and returns focus.
+    // (Inside-to-outside drag guard for the pointerdown/pointerup fallback is tested below.)
     await userEvent.click(dialog, {
       position: { x: -20, y: 20 },
       force: true,

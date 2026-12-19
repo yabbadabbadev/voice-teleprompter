@@ -131,7 +131,6 @@ select {
   font-weight: 600;
   font-size: 0.9rem;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .editor-shortcuts-button:hover {
@@ -153,23 +152,10 @@ select {
 
 @media (prefers-reduced-motion: no-preference) {
   .editor-shortcuts-button {
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-  font-weight: 600;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
 
-.editor-shortcuts-button:hover {
-  border-color: var(--text-secondary);
-  background-color: var(--bg-elevated);
-}
-
-.editor-start-button {
+  .editor-start-button {
     transition: opacity 0.15s ease, transform 0.1s ease;
   }
 

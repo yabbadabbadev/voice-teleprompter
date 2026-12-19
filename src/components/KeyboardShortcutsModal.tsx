@@ -262,6 +262,7 @@ export function KeyboardShortcutsModal({
         aria-describedby={detailId}
         onClick={() => setSelectedId(shortcut.id)}
         onFocus={() => setSelectedId(shortcut.id)}
+        onMouseEnter={() => setSelectedId(shortcut.id)}
       >
         {shortcut.keyLabel}
       </button>
@@ -339,6 +340,7 @@ export function KeyboardShortcutsModal({
                   aria-describedby={detailId}
                   onClick={() => setSelectedId(escapeShortcut.id)}
                   onFocus={() => setSelectedId(escapeShortcut.id)}
+                  onMouseEnter={() => setSelectedId(escapeShortcut.id)}
                 >
                   {escapeShortcut.keyLabel}
                 </button>
