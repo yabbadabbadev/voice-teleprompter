@@ -1,33 +1,41 @@
 # AGENTS.md — Voice Teleprompter (Spanish)
 
-Repository-level instructions for AI coding agents working on `yabbadabbadev/voice-teleprompter`.
+Lean ground rules auto-loaded by AI agents working on `yabbadabbadev/voice-teleprompter`. Detailed runbooks live in on-demand reference docs so worker context stays focused.
 
-## Project Overview
+## Project & Stack
 
-A standalone, 100% client-side **Spanish voice-following teleprompter** SPA targeting Google Chrome on macOS (OBS + FaceTime HD webcam workflow).
-
-- **Design Spec:** `docs/superpowers/specs/2026-12-19-voice-teleprompter-design.md`
-- **Implementation Plan:** `docs/superpowers/plans/2026-12-19-voice-teleprompter.md`
-
-## Stack & Architecture
-
-- **Frontend:** Vite + React + TypeScript + plain CSS with CSS custom properties (no heavy UI libraries, zero backend).
+- **What:** Standalone, 100% client-side **Spanish voice-following teleprompter** SPA targeting Google Chrome on macOS (OBS + FaceTime HD webcam workflow).
+- **Stack:** Vite + React + TypeScript + plain CSS (CSS custom properties, zero UI framework, zero backend).
 - **Testing:** Vitest + `jsdom` + `@testing-library/react`.
-- **Pipeline:**
-  `SpeechProvider` (`src/speech/`) → `AlignmentEngine` + `SpanishNormalizer` + `ScriptParser` (`src/core/`) → `PrompterView` / `PrompterHud` / `DebugDrawer` (`src/components/`).
+- **Pipeline:** `SpeechProvider` (`src/speech/`) → `AlignmentEngine` + `SpanishNormalizer` + `ScriptParser` (`src/core/`) → `PrompterView` / `PrompterHud` / `DebugDrawer` (`src/components/`).
 
 ## Commands
 
-- `npm install` — install dependencies
-- `npm run dev` — start local Vite dev server
+- `npm install` / `npm ci` — install dependencies
+- `npm run dev` — start Vite dev server
 - `npm test` — run Vitest suite once
 - `npm run build` — typecheck (`tsc -b`) and build production bundle
 
-## Core Conventions & Guardrails
+## Architectural Guardrails
 
-1. **Pure core modules:** Files in `src/core/` must stay pure TypeScript with zero DOM, `window`, or React dependencies so they remain fast and deterministic to unit test.
-2. **Pluggable STT boundary:** All speech recognition logic stays behind `SpeechProvider` (`src/core/types.ts`). Do not leak `webkitSpeechRecognition` into React components or the alignment engine.
-3. **Spanish-first, locale-configurable:** Default to `es-ES`, but accept `lang` via settings/options rather than hardcoding Spanish locale strings across UI/alignment code.
-4. **Forward-only by default:** `AlignmentEngine` defaults to `allowBlockRestart: false` to prevent accidental backward jumps during takes. Keep `allowBlockRestart` parameterized for future opt-in.
-5. **TDD & verification:** Write failing tests first for core logic and user flows. Run `npm test && npm run build` before committing or opening a PR.
-6. **Git & PR hygiene:** Work in isolated feature branches / worktrees (`.worktrees/` is git-ignored). Reference the corresponding slice issue (`Closes #N`) in every PR.
+1. **Pure core modules:** `src/core/` must remain pure TypeScript with zero DOM, `window`, or React dependencies.
+2. **Pluggable STT boundary:** Keep all `SpeechRecognition` / `webkitSpeechRecognition` code strictly inside `src/speech/`. Never leak browser speech APIs into React components or `src/core/`.
+3. **Spanish-first, locale-configurable:** Default to `es-ES`, but pass `lang` via settings/options instead of hardcoding locales.
+4. **Forward-only by default:** `AlignmentEngine` defaults to `allowBlockRestart: false` to prevent accidental backward jumps; keep `allowBlockRestart` parameterized for future opt-in.
+5. **Safe lookup tables:** Prefer `Map` / `Set` over plain objects for word/token dictionaries (real Spanish words like `"constructor"` collide with `Object.prototype`).
+
+## Agentic Ground Rules
+
+- **Chain of small steps (TDD):** Write failing tests first (RED), implement the minimum clean code (GREEN), and verify `npm test && npm run build` before committing.
+- **Focused agents:** Keep each task scoped to one vertical slice in its own isolated Orca child worktree (`--parent-worktree current`). Workers do not spawn subagents or self-approve reviews.
+- **Feedback flip:** Every slice gets an independent read-only review (spec compliance + code quality) before opening a PR.
+- **Active partner & alignment:** Flag ambiguities, contradictions, or risky assumptions before coding—never silently guess around a broken requirement.
+- **Noise cancellation:** Keep responses concise, evidence-backed (file paths, commands, outputs), and free of filler.
+- **Extract knowledge:** When a session uncovers a non-obvious pitfall or rule, record it in docs/tests rather than leaving it in ephemeral chat.
+- **No unapproved external merges:** Never merge PRs into `main` without explicit user approval.
+
+## Reference Docs (Load On Demand)
+
+- **Design Spec:** `docs/superpowers/specs/2026-12-19-voice-teleprompter-design.md`
+- **Implementation Plan:** `docs/superpowers/plans/2026-12-19-voice-teleprompter.md`
+- **Orchestrator & Orca/GitHub Sub-Issue Runbook:** `docs/workflow/agentic-delivery.md` (read when creating `feature-plan` issues, Orca child worktrees, or stacked PRs)
