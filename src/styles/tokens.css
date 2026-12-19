@@ -5,6 +5,7 @@
   --border-subtle: #2b2b2b;
 
   --text-primary: #f5f5f5;
+  --text-prompter: #ffffff;
   --text-muted: rgba(245, 245, 245, 0.35);
   --text-secondary: rgba(245, 245, 245, 0.72);
 
@@ -12,7 +13,11 @@
   --accent-active-bg: rgba(56, 189, 248, 0.18);
   --status-listening: #22c55e;
   --status-reconnecting: #f59e0b;
+  --status-paused: #94a3b8;
   --status-error: #ef4444;
+
+  --hud-bg: rgba(14, 14, 14, 0.9);
+  --hud-dim-opacity: 0.18;
 
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica,
     Arial, sans-serif;
