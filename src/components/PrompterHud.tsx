@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { PrompterSettings, SpeechStatus } from '../core/types';
 
 export interface PrompterHudProps {
@@ -41,6 +41,8 @@ export function PrompterHud({
   onExit,
 }: PrompterHudProps) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const autoScrollSpeedId = useId();
+  const columnWidthId = useId();
 
   const isListening = status === 'listening' || status === 'reconnecting';
   const shouldDim = status === 'listening' && !shortcutsOpen;
@@ -51,7 +53,7 @@ export function PrompterHud({
       data-dimmed={shouldDim ? 'true' : 'false'}
       aria-label="Controles del prompter"
     >
-      <div className="hud-group">
+      <div className="hud-group hud-group-playback">
         <span className="hud-status" data-status={status}>
           <span className="hud-status-dot" aria-hidden="true" />
           <span className="hud-status-label">{STATUS_LABELS[status]}</span>
@@ -77,23 +79,25 @@ export function PrompterHud({
           Auto-scroll
         </button>
 
-        <label className="hud-slider-control" title="Velocidad de auto-scroll (px/s)">
-          <span className="hud-slider-label">Vel</span>
+        <div className="hud-slider-control" title="Velocidad de auto-scroll (px/s)">
+          <label htmlFor={autoScrollSpeedId} className="hud-slider-label">
+            Velocidad<span className="visually-hidden"> de auto-scroll</span>
+          </label>
           <input
+            id={autoScrollSpeedId}
             type="range"
             min={15}
             max={180}
             step={5}
             value={settings.autoScrollPxPerSec}
-            aria-label="Velocidad de auto-scroll"
             onChange={(event) =>
               onUpdateSettings({ autoScrollPxPerSec: Number(event.target.value) })
             }
           />
-        </label>
+        </div>
       </div>
 
-      <div className="hud-group">
+      <div className="hud-group hud-group-display">
         <div className="hud-font-controls" role="group" aria-label="Tamaño de fuente">
           <button
             type="button"
@@ -116,20 +120,22 @@ export function PrompterHud({
           </button>
         </div>
 
-        <label className="hud-slider-control" title="Ancho de columna (modo cámara a ancho)">
-          <span className="hud-slider-label">Ancho</span>
+        <div className="hud-slider-control" title="Ancho de columna (modo cámara a ancho)">
+          <label htmlFor={columnWidthId} className="hud-slider-label">
+            Ancho<span className="visually-hidden"> de columna</span>
+          </label>
           <input
+            id={columnWidthId}
             type="range"
             min={360}
             max={1000}
             step={20}
             value={settings.columnWidthPx}
-            aria-label="Ancho de columna"
             onChange={(event) =>
               onUpdateSettings({ columnWidthPx: Number(event.target.value) })
             }
           />
-        </label>
+        </div>
 
         <button
           type="button"

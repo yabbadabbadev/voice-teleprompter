@@ -35,7 +35,7 @@ export function EditorView({ script, onChange, onStart }: EditorViewProps) {
           </p>
         </div>
         <div className="editor-actions">
-          <div className="editor-stats" aria-live="polite">
+          <div id="script-editor-stats" className="editor-stats" aria-live="polite">
             <span className="editor-stat">
               {blockCount} {blockCount === 1 ? 'bloque' : 'bloques'}
             </span>
@@ -58,9 +58,13 @@ export function EditorView({ script, onChange, onStart }: EditorViewProps) {
       </header>
 
       <div className="editor-body">
+        <label htmlFor="script-editor" className="editor-label">
+          Guion
+        </label>
         <textarea
+          id="script-editor"
           className="editor-textarea"
-          aria-label="Guion"
+          aria-describedby="script-editor-stats script-editor-hint"
           value={script}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
@@ -71,7 +75,7 @@ export function EditorView({ script, onChange, onStart }: EditorViewProps) {
 
       <footer className="editor-footer">
         <span>Guardado automático local</span>
-        <span>Atajo: ⌘ / Ctrl + Enter para iniciar</span>
+        <span id="script-editor-hint">Atajo: ⌘ / Ctrl + Enter para iniciar</span>
       </footer>
     </section>
   );

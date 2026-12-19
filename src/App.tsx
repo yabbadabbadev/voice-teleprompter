@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { EditorView } from './components/EditorView';
 import { PrompterView } from './components/PrompterView';
 import { parseScript } from './core/scriptParser';
@@ -23,6 +23,13 @@ export function App({ speechProvider }: AppProps) {
   const [scriptText, setScriptText] = useState<string>(() => loadScript());
   const [settings, setSettings] = useState<PrompterSettings>(() => loadSettings());
   const [mode, setMode] = useState<AppMode>('editor');
+
+  useEffect(() => {
+    document.title =
+      mode === 'editor'
+        ? 'Editor | Voice Teleprompter'
+        : 'Prompter | Voice Teleprompter';
+  }, [mode]);
 
   const parsedScript = useMemo(() => parseScript(scriptText), [scriptText]);
 
