@@ -294,6 +294,67 @@ describe('WebSpeechProvider', () => {
     expect(events).toHaveLength(0);
     expect(statuses).toEqual(['listening']);
   });
+
+  it('ignores stale onend from an old instance after fatal error and restart', () => {
+    const instances: ReturnType<typeof createMockRecognition>[] = [];
+    const statuses: SpeechStatus[] = [];
+    const provider = new WebSpeechProvider({
+      reconnectDelayMs: 150,
+      recognitionFactory: () => {
+        const inst = createMockRecognition();
+        instances.push(inst);
+        return inst;
+      },
+    });
+    provider.onStatusChange((s) => statuses.push(s));
+
+    provider.start();
+    instances[0].onstart?.();
+    const staleOnEnd = instances[0].onend;
+
+    // Fatal error occurs, then user restarts before old instance's onend arrives
+    instances[0].onerror?.({ error: 'not-allowed' });
+    provider.start();
+    expect(instances).toHaveLength(2);
+    instances[1].onstart?.();
+
+    // Late onend from instances[0] (either via property or captured event callback)
+    instances[0].onend?.();
+    staleOnEnd?.();
+    vi.advanceTimersByTime(1000);
+
+    expect(instances).toHaveLength(2);
+    expect(statuses).not.toContain('reconnecting');
+    expect(statuses[statuses.length - 1]).toBe('listening');
+  });
+
+  it('clamps maxReconnectDelayMs to at least reconnectDelayMs for monotonic backoff', () => {
+    const instances: ReturnType<typeof createMockRecognition>[] = [];
+    const provider = new WebSpeechProvider({
+      reconnectDelayMs: 500,
+      maxReconnectDelayMs: 100,
+      recognitionFactory: () => {
+        const inst = createMockRecognition();
+        instances.push(inst);
+        return inst;
+      },
+    });
+
+    provider.start();
+    instances[0].onstart?.();
+    instances[0].onend?.();
+
+    vi.advanceTimersByTime(499);
+    expect(instances).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(instances).toHaveLength(2);
+
+    instances[1].onend?.();
+    vi.advanceTimersByTime(499);
+    expect(instances).toHaveLength(2);
+    vi.advanceTimersByTime(1);
+    expect(instances).toHaveLength(3);
+  });
 });
 
 function mockStopCalled(mock: ReturnType<typeof createMockRecognition>): boolean {

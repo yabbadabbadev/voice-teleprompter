@@ -142,9 +142,10 @@ export class WebSpeechProvider implements SpeechProvider {
     this.lang = options.lang ?? DEFAULT_LANG;
     this.reconnectDelayMs =
       options.reconnectDelayMs ?? DEFAULT_RECONNECT_DELAY_MS;
-    this.maxReconnectDelayMs =
-      options.maxReconnectDelayMs ??
-      Math.max(DEFAULT_MAX_RECONNECT_DELAY_MS, this.reconnectDelayMs);
+    this.maxReconnectDelayMs = Math.max(
+      this.reconnectDelayMs,
+      options.maxReconnectDelayMs ?? DEFAULT_MAX_RECONNECT_DELAY_MS
+    );
     this.recognitionFactory =
       options.recognitionFactory ?? defaultRecognitionFactory;
     this.nextReconnectDelayMs = this.reconnectDelayMs;
@@ -215,6 +216,11 @@ export class WebSpeechProvider implements SpeechProvider {
       return;
     }
 
+    if (this.recognition) {
+      this.detachHandlers(this.recognition);
+      this.recognition = null;
+    }
+
     const recognition = this.recognitionFactory();
     if (!recognition) {
       this.isActive = false;
@@ -272,6 +278,8 @@ export class WebSpeechProvider implements SpeechProvider {
       if (FATAL_SPEECH_ERRORS.has(code)) {
         this.isActive = false;
         this.clearReconnectTimer();
+        this.detachHandlers(recognition);
+        this.recognition = null;
         this.setStatus('error', { code, message });
         return;
       }
@@ -282,11 +290,12 @@ export class WebSpeechProvider implements SpeechProvider {
     };
 
     recognition.onend = () => {
-      if (this.recognition === recognition) {
-        this.detachHandlers(recognition);
-        this.recognition = null;
+      if (this.recognition !== recognition) {
+        return;
       }
 
+      this.detachHandlers(recognition);
+      this.recognition = null;
       this.commitSessionFinal();
 
       if (!this.isActive) {
