@@ -1,0 +1,16 @@
+# Dependencies & build
+node_modules/
+dist/
+
+# Logs & OS
+*.log
+.DS_Store
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Isolated git worktrees & agent scratch
+.worktrees/
+.superpowers/
