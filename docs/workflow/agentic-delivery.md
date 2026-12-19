@@ -44,7 +44,17 @@ The user talks **only** to the orchestrator in the parent Orca worktree. For eac
      ```
 5. **Track Progress in a Ledger:** Record completed slice commits, rulings, and PR URLs in a git-ignored ledger (`.superpowers/sdd/.../progress.md`) so compaction never causes duplicate work.
 
-## 3. Merging & Cleanup
+## 3. Merging & Automatic Lifecycle Cleanup
 
-- Merge PRs in stack order (`Slice 1 → Slice 2 → ...`) only after user approval or explicit auto-merge instruction.
-- Once merged, audit and remove finished child worktrees via `orca worktree rm --worktree "identity:<id>" --delete-branch --json`.
+The orchestrator owns the full lifecycle of child worktrees, parent `feature-plan` issues, and itself—never leave merged worktrees or completed plans open:
+
+- Merge PRs in stack order (`Slice 1 → Slice 2 → ...`) only after user approval or explicit auto-merge instruction. Remember to retarget dependent stacked PRs to `main` *before* deleting the previous slice's remote branch so GitHub does not auto-close downstream PRs.
+- **Close each child worktree immediately once its PR is merged:**
+  ```bash
+  orca worktree rm --worktree "identity:<child-id>" --delete-branch --json
+  ```
+- **Close the parent `feature-plan` issue once all sub-issues are closed:**
+  ```bash
+  gh issue close <parent> --repo yabbadabbadev/voice-teleprompter --comment "All slices merged and verified."
+  ```
+- **Close the orchestrator worktree once the plan is finished:** after confirming `git status --short` is clean, all commits are pushed to `main`, all child worktrees are removed, and the parent issue is closed (and any follow-up orchestrator worktree is created if requested), close the finished orchestrator worktree via `orca worktree rm --worktree "identity:<orchestrator-id>" --delete-branch --json`.

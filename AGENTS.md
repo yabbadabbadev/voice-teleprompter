@@ -33,6 +33,7 @@ Lean ground rules auto-loaded by AI agents working on `yabbadabbadev/voice-telep
 - **Noise cancellation:** Keep responses concise, evidence-backed (file paths, commands, outputs), and free of filler.
 - **Extract knowledge:** When a session uncovers a non-obvious pitfall or rule, record it in docs/tests rather than leaving it in ephemeral chat.
 - **No unapproved external merges:** Never merge PRs into `main` without explicit user approval.
+- **Clean lifecycle:** Once a slice PR is merged, the orchestrator immediately removes its Orca child worktree (`--delete-branch`). Once all sub-issues of a `feature-plan` are closed, the orchestrator closes the parent issue and retires its own worktree.
 
 ## Reference Docs (Load On Demand)
 
