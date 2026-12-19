@@ -165,14 +165,19 @@ describe('Voice Teleprompter end-to-end flow (outside-in)', () => {
     )
     expect(savedAfterMinus.fontSizePx).toBe(44)
 
-    // Shortcuts popover toggle
+    // Shortcuts modal toggle
     await userEvent.click(screen.getByRole('button', { name: /atajos/i }))
     await expect
       .element(screen.getByRole('dialog', { name: /atajos de teclado/i }))
       .toBeVisible()
 
-    // Esc stops STT and returns to editor
+    // First Esc closes only the shortcuts modal and keeps user in prompter
     const stopsBeforeEsc = fake.getStopCount()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(screen.getByTestId('prompter-canvas')).toBeVisible()
+    expect(fake.getStopCount()).toBe(stopsBeforeEsc)
+
+    // Second Esc stops STT and returns to editor
     await userEvent.keyboard('{Escape}')
     expect(fake.getStopCount()).toBeGreaterThan(stopsBeforeEsc)
     await expect.element(screen.getByLabelText('Guion')).toBeVisible()
