@@ -363,9 +363,24 @@ select {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
   font-size: 0.82rem;
   color: var(--text-muted);
+}
+
+.editor-footer-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.editor-version {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 @container editor (inline-size <= 30rem) {
@@ -401,7 +416,15 @@ select {
 
   .editor-footer {
     flex-direction: column;
+    align-items: flex-start;
     gap: 6px;
+  }
+
+  .editor-footer-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
 }
 

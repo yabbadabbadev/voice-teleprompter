@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { mount } from '@yabbadabbadev/pepito/react'
 import { App } from '../src/App'
+import { formatAppVersion } from '../src/core/appVersion'
 import { createFakeSpeechProvider } from './helpers/fakeSpeechProvider'
 
 describe('Editor flow (outside-in)', () => {
@@ -84,5 +85,24 @@ describe('Editor flow (outside-in)', () => {
 
     await expect.element(screen.getByTestId('prompter-canvas')).toBeVisible()
     expect(fake.getStartCount()).toBe(2)
+  })
+
+  it('shows the build version in the editor footer and hides it in the prompter view', async () => {
+    const fake = createFakeSpeechProvider()
+    const expectedVersion = formatAppVersion(__APP_VERSION__, __APP_COMMIT_SHA__)
+    const screen = await mount(<App speechProvider={fake.provider} />)
+
+    const versionBadge = screen.getByText(expectedVersion)
+    await expect.element(versionBadge).toBeVisible()
+    await expect
+      .element(versionBadge)
+      .toHaveAttribute('title', `Versión de la compilación: ${expectedVersion}`)
+
+    const textarea = screen.getByLabelText('Guion')
+    await userEvent.fill(textarea, 'Hola mundo')
+    await userEvent.click(screen.getByRole('button', { name: /Iniciar Prompter/i }))
+
+    await expect.element(screen.getByTestId('prompter-canvas')).toBeVisible()
+    await expect.element(screen.getByText(expectedVersion)).not.toBeInTheDocument()
   })
 })
