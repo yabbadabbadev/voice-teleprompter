@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { mount } from '@yabbadabbadev/pepito/react'
 import { App } from '../src/App'
-import { formatAppVersion } from '../src/core/appVersion'
+import { version } from '../package.json'
 import { createFakeSpeechProvider } from './helpers/fakeSpeechProvider'
 
 describe('Editor flow (outside-in)', () => {
@@ -87,9 +87,9 @@ describe('Editor flow (outside-in)', () => {
     expect(fake.getStartCount()).toBe(2)
   })
 
-  it('shows the build version in the editor footer and hides it in the prompter view', async () => {
+  it('shows the app version in the editor footer and hides it in the prompter view', async () => {
     const fake = createFakeSpeechProvider()
-    const expectedVersion = formatAppVersion(__APP_VERSION__, __APP_COMMIT_SHA__)
+    const expectedVersion = `v${version}`
     const screen = await mount(<App speechProvider={fake.provider} />)
 
     const versionBadge = screen.getByText(expectedVersion)
