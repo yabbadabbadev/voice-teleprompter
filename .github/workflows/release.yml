@@ -1,0 +1,31 @@
+name: release
+
+# Keeps a release PR on main carrying the semver bump and CHANGELOG entry;
+# merging that PR creates the git tag and GitHub release. Continuous
+# deployment on Vercel stays decoupled and keeps shipping every merge to main.
+#
+# Note: PRs and tags created with GITHUB_TOKEN do not trigger other workflows
+# automatically (same caveat noted in .github/workflows/nvmrc.yml).
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Wider than this repo's default on purpose, and scoped to this job
+      # alone: release-please opens and updates the release PR, and creates
+      # the tag and GitHub release when that PR is merged.
+      contents: write
+      pull-requests: write
+      # release-please labels the release PR (autorelease: pending, etc.);
+      # label operations go through the issues API even on a pull request.
+      issues: write
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: release
