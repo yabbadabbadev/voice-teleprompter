@@ -181,10 +181,160 @@ select {
   min-inline-size: 0;
 }
 
+.editor-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .editor-label {
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-secondary);
+}
+
+.editor-upload-button {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.editor-upload-button:hover {
+  border-color: var(--text-secondary);
+  background-color: var(--bg-elevated);
+}
+
+.editor-import-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--status-error);
+  background-color: color-mix(in srgb, var(--status-error) 14%, var(--bg-surface));
+  color: var(--text-primary);
+  font-size: 0.875rem;
+}
+
+.editor-import-dismiss {
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.editor-import-dismiss:hover {
+  border-color: var(--text-secondary);
+}
+
+.editor-import-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-primary);
+  background-color: var(--accent-active-bg);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.editor-import-confirm-text {
+  margin: 0;
+  flex: 1 1 240px;
+}
+
+.editor-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.editor-import-button {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.editor-import-button:hover {
+  border-color: var(--text-secondary);
+  background-color: var(--bg-elevated);
+}
+
+.editor-import-button--primary {
+  border-color: transparent;
+  background-color: var(--accent-primary);
+  color: #03131d;
+  font-weight: 650;
+}
+
+.editor-import-button--primary:hover {
+  border-color: transparent;
+  background-color: var(--accent-primary);
+  opacity: 0.92;
+}
+
+.editor-import-button--ghost {
+  background-color: transparent;
+}
+
+.editor-dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-dropzone--active .editor-textarea {
+  border-color: var(--accent-primary);
+}
+
+.editor-drop-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  border: 2px dashed var(--accent-primary);
+  background-color: color-mix(
+    in srgb,
+    var(--accent-primary) 16%,
+    color-mix(in srgb, var(--bg-surface) 90%, transparent)
+  );
+  backdrop-filter: blur(4px);
+  color: var(--text-primary);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .editor-upload-button,
+  .editor-import-button,
+  .editor-import-dismiss {
+    transition: border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+  }
 }
 
 .editor-textarea {
@@ -227,6 +377,21 @@ select {
     width: 100%;
     justify-content: space-between;
     gap: 10px;
+  }
+
+  .editor-import-alert,
+  .editor-import-confirm {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .editor-import-confirm-text {
+    flex: 0 0 auto;
+  }
+
+  .editor-import-actions {
+    width: 100%;
+    justify-content: flex-start;
   }
 
   .editor-textarea {
