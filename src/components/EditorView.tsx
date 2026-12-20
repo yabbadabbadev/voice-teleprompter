@@ -10,11 +10,11 @@ import {
   validateScriptFileSelection,
 } from '../core/scriptDocument';
 import type { ScriptImportMode } from '../core/scriptDocument';
-import { formatAppVersion } from '../core/appVersion';
+import { version } from '../../package.json';
 import { parseScript } from '../core/scriptParser';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
-const APP_VERSION_LABEL = formatAppVersion(__APP_VERSION__, __APP_COMMIT_SHA__);
+const APP_VERSION_LABEL = `v${version}`;
 
 export interface EditorViewProps {
   script: string;

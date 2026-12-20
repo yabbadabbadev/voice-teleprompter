@@ -1,48 +1,10 @@
-import { execSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { playwright } from '@vitest/browser-playwright'
 import { VitePWA } from 'vite-plugin-pwa'
 
-const HEX_SHA_PATTERN = /^[0-9a-f]{7,}$/
-
-function normalizeCommitSha(raw: string | undefined): string {
-  const candidate = raw?.trim().toLowerCase() ?? ''
-  return HEX_SHA_PATTERN.test(candidate) ? candidate.slice(0, 7) : ''
-}
-
-function resolveCommitSha(): string {
-  const fromEnv =
-    normalizeCommitSha(process.env.VERCEL_GIT_COMMIT_SHA) ||
-    normalizeCommitSha(process.env.GITHUB_SHA)
-  if (fromEnv) {
-    return fromEnv
-  }
-  try {
-    return normalizeCommitSha(
-      execSync('git rev-parse --short=7 HEAD', {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }),
-    )
-  } catch {
-    return ''
-  }
-}
-
-const packageJson = JSON.parse(
-  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
-) as { version: string }
-const appVersion = packageJson.version
-const appCommitSha = resolveCommitSha()
-
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-  define: {
-    __APP_VERSION__: JSON.stringify(appVersion),
-    __APP_COMMIT_SHA__: JSON.stringify(appCommitSha),
-  },
   plugins: [
     react(),
     ...(mode !== 'test' && !process.env.VITEST
