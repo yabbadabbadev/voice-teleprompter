@@ -1,0 +1,46 @@
+name: release-automerge
+
+# Enables squash auto-merge for release-please PRs so they merge automatically
+# once required checks pass. Uses RELEASE_PLEASE_TOKEN instead of GITHUB_TOKEN
+# so the resulting merge push to main still triggers release.yml to create
+# the git tag and GitHub Release.
+#
+# release.yml stays on GITHUB_TOKEN on purpose so release PRs remain authored
+# by github-actions[bot] (which CodeRabbit skips automatically).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  automerge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.user.login == 'github-actions[bot]' &&
+      startsWith(github.event.pull_request.head.ref, 'release-please--branches--main') &&
+      contains(github.event.pull_request.labels.*.name, 'autorelease: pending')
+    steps:
+      - name: Enable squash auto-merge
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::RELEASE_PLEASE_TOKEN secret is not set; cannot enable auto-merge."
+            exit 1
+          fi
+          merge_state="$(gh pr view "$PR_URL" --json mergeStateStatus --jq '.mergeStateStatus')"
+          if [ "$merge_state" = 'CLEAN' ]; then
+            gh pr merge --squash "$PR_URL"
+          else
+            gh pr merge --auto --squash "$PR_URL"
+          fi

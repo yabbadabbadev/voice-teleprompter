@@ -10,8 +10,11 @@ import {
   validateScriptFileSelection,
 } from '../core/scriptDocument';
 import type { ScriptImportMode } from '../core/scriptDocument';
+import { formatAppVersion } from '../core/appVersion';
 import { parseScript } from '../core/scriptParser';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
+
+const APP_VERSION_LABEL = formatAppVersion(__APP_VERSION__, __APP_COMMIT_SHA__);
 
 export interface EditorViewProps {
   script: string;
@@ -346,7 +349,15 @@ export function EditorView({
 
       <footer className="editor-footer">
         <span>Guardado automático local</span>
-        <span id="script-editor-hint">Atajo: ⌘ / Ctrl + Enter para iniciar</span>
+        <div className="editor-footer-meta">
+          <span id="script-editor-hint">Atajo: ⌘ / Ctrl + Enter para iniciar</span>
+          <span
+            className="editor-version"
+            title={`Versión de la compilación: ${APP_VERSION_LABEL}`}
+          >
+            {APP_VERSION_LABEL}
+          </span>
+        </div>
       </footer>
     </section>
   );
