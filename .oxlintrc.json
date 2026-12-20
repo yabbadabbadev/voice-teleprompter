@@ -8,6 +8,10 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
     "react/react-in-jsx-scope": "allow",
-    "import/no-unassigned-import": "allow"
+    "import/no-unassigned-import": "allow",
+    "no-underscore-dangle": [
+      "warn",
+      { "allow": ["__APP_VERSION__", "__APP_COMMIT_SHA__"] }
+    ]
   }
 }
