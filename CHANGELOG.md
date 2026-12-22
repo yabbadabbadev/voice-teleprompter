@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/yabbadabbadev/voice-teleprompter/compare/v0.2.0...v0.3.0) (2026-12-22)
+
+
+### Features
+
+* distinguish upcoming word from just-recognized word ([#34](https://github.com/yabbadabbadev/voice-teleprompter/issues/34)) ([78b50f8](https://github.com/yabbadabbadev/voice-teleprompter/commit/78b50f8b5d3afc6c537bf108fd91927d79d2b7f8))
+
 ## [0.2.0](https://github.com/yabbadabbadev/voice-teleprompter/compare/v0.1.0...v0.2.0) (2026-12-20)
 
 
