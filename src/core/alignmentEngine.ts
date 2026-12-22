@@ -94,6 +94,7 @@ export class AlignmentEngine {
   private readonly script: ParsedScript;
   private readonly config: AlignmentConfig;
   private cursorWordIndex = 0;
+  private pendingCurrentWord = true;
   private lastProcessedTranscript = '';
   private lastFinalTokens: string[] = [];
   private ignoredFinalTokens: string[] = [];
@@ -127,6 +128,7 @@ export class AlignmentEngine {
       );
       this.cursorWordIndex = clamped;
     }
+    this.pendingCurrentWord = true;
     this.ignoredFinalTokens = [...this.lastFinalTokens];
     this.lastProcessedTranscript = '';
   }
@@ -219,10 +221,13 @@ export class AlignmentEngine {
 
     if (
       bestForward &&
-      bestForward.endIdx > this.cursorWordIndex &&
+      (bestForward.endIdx > this.cursorWordIndex ||
+        (bestForward.endIdx === this.cursorWordIndex &&
+          this.pendingCurrentWord)) &&
       bestForward.score >= this.config.minScore
     ) {
       this.cursorWordIndex = bestForward.endIdx;
+      this.pendingCurrentWord = false;
       return {
         cursorWordIndex: this.cursorWordIndex,
         advanced: true,
@@ -243,6 +248,7 @@ export class AlignmentEngine {
       bestBackward.score >= backwardThreshold
     ) {
       this.cursorWordIndex = bestBackward.endIdx;
+      this.pendingCurrentWord = false;
       return {
         cursorWordIndex: this.cursorWordIndex,
         advanced: true,

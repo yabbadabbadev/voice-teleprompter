@@ -209,4 +209,69 @@ describe('AlignmentEngine', () => {
     expect(r.advanced).toBe(false);
     expect(r.cursorWordIndex).toBe(0);
   });
+
+  it('confirms initial pending word 0 once and suppresses replay', () => {
+    const engine = new AlignmentEngine(parseScript(SAMPLE));
+    const first = engine.processTranscript({
+      finalText: '',
+      interimText: 'sabías',
+      timestamp: 100,
+    });
+    expect(first.advanced).toBe(true);
+    expect(first.cursorWordIndex).toBe(0);
+
+    const replay = engine.processTranscript({
+      finalText: 'sabías',
+      interimText: '',
+      timestamp: 200,
+    });
+    expect(replay.advanced).toBe(false);
+    expect(replay.cursorWordIndex).toBe(0);
+  });
+
+  it('confirms pending word after setCursor/restartCurrentBlock while ignoring stale finalText replay', () => {
+    const engine = new AlignmentEngine(parseScript(SAMPLE));
+    engine.processTranscript({
+      finalText: 'hoy vamos a probar un truco muy sencillo para grabar',
+      interimText: '',
+      timestamp: 100,
+    });
+
+    expect(engine.restartCurrentBlock()).toBe(13);
+
+    const stale = engine.processTranscript({
+      finalText: 'hoy vamos a probar un truco muy sencillo para grabar',
+      interimText: '',
+      timestamp: 200,
+    });
+    expect(stale.advanced).toBe(false);
+    expect(engine.getCursor()).toBe(13);
+
+    const confirm = engine.processTranscript({
+      finalText: 'hoy vamos a probar un truco muy sencillo para grabar',
+      interimText: 'hoy',
+      timestamp: 300,
+    });
+    expect(confirm.advanced).toBe(true);
+    expect(confirm.cursorWordIndex).toBe(13);
+
+    const repeat = engine.processTranscript({
+      finalText: 'hoy vamos a probar un truco muy sencillo para grabar hoy',
+      interimText: '',
+      timestamp: 400,
+    });
+    expect(repeat.advanced).toBe(false);
+    expect(repeat.cursorWordIndex).toBe(13);
+  });
+
+  it('does not confirm pending word 0 on a single stray stopword', () => {
+    const engine = new AlignmentEngine(parseScript('El gato salta.'));
+    const r = engine.processTranscript({
+      finalText: '',
+      interimText: 'el',
+      timestamp: 100,
+    });
+    expect(r.advanced).toBe(false);
+    expect(r.cursorWordIndex).toBe(0);
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
+import { cdp, page, userEvent } from 'vitest/browser'
 import { mount } from '@yabbadabbadev/pepito/react'
 import '../src/styles/tokens.css'
 import '../src/styles/app.css'
@@ -195,6 +195,39 @@ describe('Responsive & Accessible UI (outside-in)', () => {
       }
     } finally {
       document.documentElement.style.removeProperty('--target-size')
+    }
+  })
+
+  it('disables the recognized-word flash animation when prefers-reduced-motion is reduce', async () => {
+    const session = cdp() as {
+      send(method: string, params?: Record<string, unknown>): Promise<unknown>
+    }
+    await session.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    })
+    try {
+      const fake = createFakeSpeechProvider()
+      const screen = await mount(<App speechProvider={fake.provider} />)
+
+      await userEvent.fill(screen.getByLabelText('Guion'), '¿Sabías esto ahora?')
+      await userEvent.click(
+        screen.getByRole('button', { name: /iniciar prompter/i }),
+      )
+
+      fake.emitTranscript({
+        finalText: '',
+        interimText: 'sabías',
+        timestamp: Date.now(),
+      })
+
+      const word0 = screen.getByTestId('word-0')
+      await expect.element(word0).toHaveAttribute('data-state', 'read')
+      await expect
+        .element(word0)
+        .toHaveAttribute('data-recognized-recent', 'true')
+      expect(getComputedStyle(word0.element()).animationName).toBe('none')
+    } finally {
+      await session.send('Emulation.setEmulatedMedia', { features: [] })
     }
   })
 })
