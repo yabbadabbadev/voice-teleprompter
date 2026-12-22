@@ -54,6 +54,12 @@ describe('Voice Teleprompter end-to-end flow (outside-in)', () => {
     })
     await expect
       .element(screen.getByTestId('word-6'))
+      .toHaveAttribute('data-state', 'read')
+    await expect
+      .element(screen.getByTestId('word-6'))
+      .toHaveAttribute('data-recognized-recent', 'true')
+    await expect
+      .element(screen.getByTestId('word-7'))
       .toHaveAttribute('data-state', 'active')
 
     // Restart current block (block 1 starts at word index 4)
@@ -61,6 +67,9 @@ describe('Voice Teleprompter end-to-end flow (outside-in)', () => {
     await expect
       .element(screen.getByTestId('word-4'))
       .toHaveAttribute('data-state', 'active')
+    await expect
+      .element(screen.getByTestId('word-6'))
+      .not.toHaveAttribute('data-recognized-recent')
 
     // Mirror mode
     await userEvent.keyboard('m')
@@ -200,5 +209,107 @@ describe('Voice Teleprompter end-to-end flow (outside-in)', () => {
     await expect
       .element(screen.getByTestId('prompter-canvas'))
       .toHaveAttribute('data-mirror', 'false')
+  })
+
+  it('confirms initial word 0 and advances active focus to word 1, then finishes with no active word on the last word', async () => {
+    const fake = createFakeSpeechProvider()
+    const screen = await mount(<App speechProvider={fake.provider} />)
+
+    const textarea = screen.getByLabelText('Guion')
+    await userEvent.fill(textarea, '¿Sabías esto ahora?')
+    await userEvent.click(
+      screen.getByRole('button', { name: /iniciar prompter/i }),
+    )
+
+    await expect
+      .element(screen.getByTestId('word-0'))
+      .toHaveAttribute('data-state', 'active')
+
+    fake.emitTranscript({
+      finalText: '',
+      interimText: 'sabías',
+      timestamp: Date.now(),
+    })
+
+    await expect
+      .element(screen.getByTestId('word-0'))
+      .toHaveAttribute('data-state', 'read')
+    await expect
+      .element(screen.getByTestId('word-0'))
+      .toHaveAttribute('data-recognized-recent', 'true')
+    await expect
+      .element(screen.getByTestId('word-1'))
+      .toHaveAttribute('data-state', 'active')
+
+    fake.emitTranscript({
+      finalText: 'sabías esto ahora',
+      interimText: '',
+      timestamp: Date.now() + 100,
+    })
+
+    await expect
+      .element(screen.getByTestId('word-0'))
+      .toHaveAttribute('data-state', 'read')
+    await expect
+      .element(screen.getByTestId('word-1'))
+      .toHaveAttribute('data-state', 'read')
+    await expect
+      .element(screen.getByTestId('word-2'))
+      .toHaveAttribute('data-state', 'read')
+    await expect
+      .element(screen.getByTestId('word-2'))
+      .toHaveAttribute('data-recognized-recent', 'true')
+    await expect
+      .element(screen.getByTestId('word-0'))
+      .not.toHaveAttribute('data-state', 'active')
+    await expect
+      .element(screen.getByTestId('word-1'))
+      .not.toHaveAttribute('data-state', 'active')
+    await expect
+      .element(screen.getByTestId('word-2'))
+      .not.toHaveAttribute('data-state', 'active')
+  })
+
+  it('clears recent recognition marker and returns to pending highlight on word click and ArrowDown', async () => {
+    const fake = createFakeSpeechProvider()
+    const screen = await mount(<App speechProvider={fake.provider} />)
+
+    const textarea = screen.getByLabelText('Guion')
+    await userEvent.fill(textarea, 'Uno dos tres cuatro cinco.')
+    await userEvent.click(
+      screen.getByRole('button', { name: /iniciar prompter/i }),
+    )
+
+    fake.emitTranscript({
+      finalText: '',
+      interimText: 'dos tres',
+      timestamp: Date.now(),
+    })
+
+    await expect
+      .element(screen.getByTestId('word-2'))
+      .toHaveAttribute('data-state', 'read')
+    await expect
+      .element(screen.getByTestId('word-2'))
+      .toHaveAttribute('data-recognized-recent', 'true')
+    await expect
+      .element(screen.getByTestId('word-3'))
+      .toHaveAttribute('data-state', 'active')
+
+    await userEvent.click(screen.getByTestId('word-1'))
+    await expect
+      .element(screen.getByTestId('word-1'))
+      .toHaveAttribute('data-state', 'active')
+    await expect
+      .element(screen.getByTestId('word-2'))
+      .not.toHaveAttribute('data-recognized-recent')
+
+    await userEvent.keyboard('{ArrowDown}')
+    await expect
+      .element(screen.getByTestId('word-1'))
+      .not.toHaveAttribute('data-state', 'active')
+    await expect
+      .element(screen.getByTestId('word-2'))
+      .not.toHaveAttribute('data-recognized-recent')
   })
 })

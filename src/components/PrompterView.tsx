@@ -56,6 +56,11 @@ export function PrompterView({
   onOpenShortcuts,
 }: PrompterViewProps) {
   const [cursorWordIndex, setCursorWordIndex] = useState(0);
+  const [activeWordIndex, setActiveWordIndex] = useState(0);
+  const [recognizedFlash, setRecognizedFlash] = useState<{
+    wordIndex: number;
+    phase: 'a' | 'b';
+  } | null>(null);
   const [status, setStatus] = useState<SpeechStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [autoScrollActive, setAutoScrollActive] = useState(false);
@@ -71,6 +76,8 @@ export function PrompterView({
   if (prevScript !== script) {
     setPrevScript(script);
     setCursorWordIndex(0);
+    setActiveWordIndex(0);
+    setRecognizedFlash(null);
     setLastAlignment(null);
   }
 
@@ -91,6 +98,7 @@ export function PrompterView({
   }, [script]);
 
   const cursorRef = useRef(0);
+  const activeWordRef = useRef(0);
   const statusRef = useRef<SpeechStatus>('idle');
   const autoScrollRef = useRef(false);
   const settingsRef = useRef(settings);
@@ -113,6 +121,7 @@ export function PrompterView({
   useEffect(() => {
     engineRef.current = new AlignmentEngine(script);
     cursorRef.current = 0;
+    activeWordRef.current = 0;
   }, [script]);
 
   // Keep speech provider locale in sync with settings.
@@ -126,7 +135,10 @@ export function PrompterView({
       engine.setCursor(wordIndex);
       const synced = engine.getCursor();
       cursorRef.current = synced;
+      activeWordRef.current = synced;
       setCursorWordIndex(synced);
+      setActiveWordIndex(synced);
+      setRecognizedFlash(null);
     },
     [getEngine]
   );
@@ -165,9 +177,16 @@ export function PrompterView({
       const result = getEngine().processTranscript(event);
       setLastAlignment(result);
 
-      if (result.cursorWordIndex !== cursorRef.current) {
+      if (result.advanced) {
+        const nextActive = result.cursorWordIndex + 1;
         cursorRef.current = result.cursorWordIndex;
+        activeWordRef.current = nextActive;
         setCursorWordIndex(result.cursorWordIndex);
+        setActiveWordIndex(nextActive);
+        setRecognizedFlash((prev) => ({
+          wordIndex: result.cursorWordIndex,
+          phase: prev?.phase === 'a' ? 'b' : 'a',
+        }));
       }
     });
 
@@ -245,8 +264,15 @@ export function PrompterView({
           if (nearest !== null && nearest !== cursorRef.current) {
             setCursorAndSync(nearest);
           }
-        } else if (now >= manualPauseUntilRef.current) {
-          const activeEl = wordElementsRef.current.get(cursorRef.current);
+        } else if (
+          now >= manualPauseUntilRef.current &&
+          script.tokens.length > 0
+        ) {
+          const scrollTargetIndex = Math.min(
+            activeWordRef.current,
+            script.tokens.length - 1
+          );
+          const activeEl = wordElementsRef.current.get(scrollTargetIndex);
           if (activeEl) {
             const containerRect = container.getBoundingClientRect();
             const wordRect = activeEl.getBoundingClientRect();
@@ -279,7 +305,7 @@ export function PrompterView({
         wheelRafRef.current = null;
       }
     };
-  }, [findNearestWordToReadingZone, setCursorAndSync]);
+  }, [findNearestWordToReadingZone, script.tokens.length, setCursorAndSync]);
 
   const handleToggleListening = useCallback(() => {
     const active =
@@ -298,6 +324,7 @@ export function PrompterView({
     autoScrollRef.current = next;
     setAutoScrollActive(next);
     if (next) {
+      setRecognizedFlash(null);
       provider.stop();
     }
   }, [provider]);
@@ -305,7 +332,10 @@ export function PrompterView({
   const handleRestartBlock = useCallback(() => {
     const restartedIndex = getEngine().restartCurrentBlock();
     cursorRef.current = restartedIndex;
+    activeWordRef.current = restartedIndex;
     setCursorWordIndex(restartedIndex);
+    setActiveWordIndex(restartedIndex);
+    setRecognizedFlash(null);
     if (autoScrollRef.current) {
       snapScrollToWord(restartedIndex);
     }
@@ -558,11 +588,13 @@ export function PrompterView({
               >
                 {blockTokens.map((token, idx) => {
                   const state =
-                    token.index < cursorWordIndex
+                    token.index < activeWordIndex
                       ? 'read'
-                      : token.index === cursorWordIndex
+                      : token.index === activeWordIndex
                         ? 'active'
                         : 'upcoming';
+                  const isRecentlyRecognized =
+                    recognizedFlash?.wordIndex === token.index;
 
                   return (
                     <span key={token.index}>
@@ -576,6 +608,14 @@ export function PrompterView({
                         }}
                         data-testid={`word-${token.index}`}
                         data-state={state}
+                        data-recognized-recent={
+                          isRecentlyRecognized ? 'true' : undefined
+                        }
+                        data-flash-phase={
+                          isRecentlyRecognized
+                            ? recognizedFlash.phase
+                            : undefined
+                        }
                         className="prompter-word"
                         onClick={() => handleWordClick(token.index)}
                       >

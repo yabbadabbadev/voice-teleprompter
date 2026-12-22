@@ -492,14 +492,52 @@ select {
   transition: opacity 0.18s ease, background-color 0.15s ease;
 }
 
+@keyframes prompter-word-flash-a {
+  0% {
+    background-color: var(--accent-recognized-bg);
+    box-shadow: 0 0 0 2px var(--accent-recognized-bg);
+    opacity: 0.95;
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 transparent;
+    opacity: 0.35;
+  }
+}
+
+@keyframes prompter-word-flash-b {
+  0% {
+    background-color: var(--accent-recognized-bg);
+    box-shadow: 0 0 0 2px var(--accent-recognized-bg);
+    opacity: 0.95;
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 transparent;
+    opacity: 0.35;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .prompter-word {
     transition: none;
+  }
+
+  .prompter-word[data-recognized-recent='true'] {
+    animation: none;
   }
 }
 
 .prompter-word[data-state='read'] {
   opacity: 0.35;
+}
+
+.prompter-word[data-recognized-recent='true'][data-flash-phase='a'] {
+  animation: prompter-word-flash-a 700ms ease-out;
+}
+
+.prompter-word[data-recognized-recent='true'][data-flash-phase='b'] {
+  animation: prompter-word-flash-b 700ms ease-out;
 }
 
 .prompter-word[data-state='active'] {
