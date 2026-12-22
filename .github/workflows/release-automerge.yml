@@ -1,46 +1,92 @@
 name: release-automerge
 
-# Enables squash auto-merge for release-please PRs so they merge automatically
-# once required checks pass. Uses RELEASE_PLEASE_TOKEN instead of GITHUB_TOKEN
-# so the resulting merge push to main still triggers release.yml to create
-# the git tag and GitHub Release.
+# Enables squash auto-merge for release-please PRs after release.yml finishes,
+# without requiring manual pull_request workflow approval.
 #
 # release.yml stays on GITHUB_TOKEN on purpose so release PRs remain authored
-# by github-actions[bot] (which CodeRabbit skips automatically).
+# by github-actions[bot] (which CodeRabbit skips automatically). This workflow
+# hands off via workflow_run, revalidates the PR, uses RELEASE_PLEASE_TOKEN
+# for PR mutations so the resulting merge push to main still triggers
+# release.yml to create the git tag and GitHub Release, and keeps GITHUB_TOKEN
+# strictly for reading pr.yml run status (since the PAT only needs Contents and
+# Pull requests write permissions).
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, labeled]
+  workflow_run:
+    workflows: ['release']
+    types: [completed]
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-automerge-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: release-automerge
+  cancel-in-progress: false
 
 jobs:
   automerge:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.base.ref == 'main' &&
-      github.event.pull_request.user.login == 'github-actions[bot]' &&
-      startsWith(github.event.pull_request.head.ref, 'release-please--branches--main') &&
-      contains(github.event.pull_request.labels.*.name, 'autorelease: pending')
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main'
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - name: Enable squash auto-merge
+      - name: Revalidate and enable squash auto-merge
         env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          ACTIONS_READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::RELEASE_PLEASE_TOKEN secret is not set; cannot enable auto-merge."
             exit 1
           fi
-          merge_state="$(gh pr view "$PR_URL" --json mergeStateStatus --jq '.mergeStateStatus')"
-          if [ "$merge_state" = 'CLEAN' ]; then
-            gh pr merge --squash "$PR_URL"
-          else
-            gh pr merge --auto --squash "$PR_URL"
+
+          prs_json="$(gh pr list \
+            --repo "$REPO" \
+            --state open \
+            --base main \
+            --limit 50 \
+            --json number,url,author,isCrossRepository,baseRefName,headRefName,headRefOid,labels \
+            | jq -c '[.[]
+              | select(.isCrossRepository == false)
+              | select(.baseRefName == "main")
+              | select(.author.login == "app/github-actions")
+              | select(.headRefName | startswith("release-please--branches--main"))
+              | select([.labels[].name] | index("autorelease: pending"))]')"
+
+          count="$(jq 'length' <<<"$prs_json")"
+          if [ "$count" -eq 0 ]; then
+            echo "No eligible release-please PR found."
+            exit 0
           fi
+
+          while IFS= read -r pr; do
+            pr_number="$(jq -r '.number' <<<"$pr")"
+            pr_url="$(jq -r '.url' <<<"$pr")"
+            head_sha="$(jq -r '.headRefOid' <<<"$pr")"
+
+            echo "Processing release PR #$pr_number ($head_sha)"
+
+            runs_json="$(GH_TOKEN="$ACTIONS_READ_TOKEN" gh api \
+              "repos/$REPO/actions/workflows/pr.yml/runs?head_sha=$head_sha&per_page=20")"
+            has_active_or_done="$(jq '[.workflow_runs[] | select(.status != "action_required" and .conclusion != "action_required")] | length' <<<"$runs_json")"
+            has_action_required="$(jq '[.workflow_runs[] | select(.status == "action_required" or .conclusion == "action_required")] | length' <<<"$runs_json")"
+
+            if [ "$has_active_or_done" -eq 0 ] && [ "$has_action_required" -gt 0 ]; then
+              echo "PR #$pr_number has pr.yml stuck in action_required; cycling close/reopen to start checks."
+              gh pr close "$pr_url"
+              gh pr reopen "$pr_url"
+            fi
+
+            merge_state="$(gh pr view "$pr_url" --json mergeStateStatus --jq '.mergeStateStatus')"
+            if [ "$merge_state" = 'CLEAN' ]; then
+              gh pr merge --squash "$pr_url" || gh pr merge --auto --squash "$pr_url"
+            else
+              gh pr merge --auto --squash "$pr_url"
+            fi
+          done < <(jq -c '.[]' <<<"$prs_json")
