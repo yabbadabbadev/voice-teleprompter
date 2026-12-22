@@ -1,15 +1,5 @@
 name: release-automerge
 
-# Enables squash auto-merge for release-please PRs after release.yml finishes,
-# without requiring manual pull_request workflow approval.
-#
-# release.yml stays on GITHUB_TOKEN on purpose so release PRs remain authored
-# by github-actions[bot] (which CodeRabbit skips automatically). This workflow
-# hands off via workflow_run, revalidates the PR, uses RELEASE_PLEASE_TOKEN
-# for PR mutations so the resulting merge push to main still triggers
-# release.yml to create the git tag and GitHub Release, and keeps GITHUB_TOKEN
-# strictly for reading pr.yml run status (since the PAT only needs Contents and
-# Pull requests write permissions).
 on:
   workflow_run:
     workflows: ['release']
