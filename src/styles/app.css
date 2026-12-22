@@ -522,22 +522,20 @@ select {
   .prompter-word {
     transition: none;
   }
-
-  .prompter-word[data-recognized-recent='true'] {
-    animation: none;
-  }
 }
 
 .prompter-word[data-state='read'] {
   opacity: 0.35;
 }
 
-.prompter-word[data-recognized-recent='true'][data-flash-phase='a'] {
-  animation: prompter-word-flash-a 700ms ease-out;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .prompter-word[data-recognized-recent='true'][data-flash-phase='a'] {
+    animation: prompter-word-flash-a 700ms ease-out;
+  }
 
-.prompter-word[data-recognized-recent='true'][data-flash-phase='b'] {
-  animation: prompter-word-flash-b 700ms ease-out;
+  .prompter-word[data-recognized-recent='true'][data-flash-phase='b'] {
+    animation: prompter-word-flash-b 700ms ease-out;
+  }
 }
 
 .prompter-word[data-state='active'] {
