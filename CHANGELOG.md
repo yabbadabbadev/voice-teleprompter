@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/yabbadabbadev/voice-teleprompter/compare/v0.4.0...v0.5.0) (2027-01-02)
+
+
+### Features
+
+* **ui:** [Slice 2] add TimelineRail, always-visible HUD clock, and inline cues ([#51](https://github.com/yabbadabbadev/voice-teleprompter/issues/51)) ([c2c739c](https://github.com/yabbadabbadev/voice-teleprompter/commit/c2c739c81290117ee3c43895b998b21f161d70d4))
+
 ## [0.4.0](https://github.com/yabbadabbadev/voice-teleprompter/compare/v0.3.0...v0.4.0) (2027-01-02)
 
 
