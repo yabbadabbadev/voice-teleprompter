@@ -33,7 +33,12 @@ Escanea el código QR desde un iPad o un iPhone para abrir la web directamente:
    - Permite pausar/reanudar la escucha, activar el auto-scroll constante y ajustar su velocidad (`15–180 px/s`), cambiar el tamaño de fuente (`20–96 px`), regular el ancho de columna (`360–1000 px`), activar el modo espejo horizontal, abrir el panel de depuración (`Debug`), consultar los atajos (`?`) y volver al editor.
    - Durante la lectura puedes hacer **clic en cualquier palabra** para saltar directamente a ella.
 
-4. **Modo sin conexión y PWA**
+4. **Guiones con línea temporal y ritmo (opcional)**
+   - Añade encabezados de sección con tiempos (`## [0:00-0:25] Apertura · A cámara` o `## [0:45] Demo`) y acotaciones visuales (`> ...`) que no se leen ni interfieren con el reconocimiento de voz.
+   - Durante la lectura aparecen un cronómetro en marcha (que sigue corriendo aunque pauses la escucha, con botón `↺` para reiniciar), un indicador de adelanto/retraso y una línea de tiempo vertical clicable para saltar de sección.
+   - Consulta la especificación y el **prompt listo para tu agente** en [`docs/script-format.md`](docs/script-format.md).
+
+5. **Modo sin conexión y PWA**
    - Instalable como Progressive Web App (PWA).
    - Sin conexión siguen disponibles la edición, el scroll manual y el auto-scroll constante; únicamente el reconocimiento de voz requiere red.
 
