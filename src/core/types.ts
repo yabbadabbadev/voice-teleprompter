@@ -19,14 +19,42 @@ export interface ScriptBlock {
   startWordIndex: number;
   endWordIndex: number;
   text: string;
+  sectionIndex: number | null;
+  cues: string[];
 }
 
 /**
- * Parsed representation of a plain-text teleprompter script.
+ * A timed section header parsed from annotated Markdown (`## [MM:SS]` or `## [MM:SS-MM:SS]`).
+ */
+export interface ScriptSection {
+  index: number;
+  title: string;
+  meta: string | null;
+  startSec: number;
+  endSec: number;
+  isEstimatedEnd: boolean;
+  startBlockIndex: number | null;
+  endBlockIndex: number | null;
+  startWordIndex: number | null;
+  endWordIndex: number | null;
+  cues: string[];
+}
+
+/**
+ * Timeline metadata extracted from timed section headers in a script.
+ */
+export interface ScriptTimeline {
+  totalDurationSec: number;
+  sections: ScriptSection[];
+}
+
+/**
+ * Parsed representation of a plain-text or annotated Markdown teleprompter script.
  */
 export interface ParsedScript {
   blocks: ScriptBlock[];
   tokens: WordToken[];
+  timeline: ScriptTimeline | null;
 }
 
 /**
