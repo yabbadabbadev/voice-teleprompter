@@ -127,6 +127,7 @@ export function PrompterView({
   const provider = speechProvider ?? defaultProvider;
 
   const engineRef = useRef<AlignmentEngine | null>(null);
+  const canvasRef = useRef<HTMLElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const wordElementsRef = useRef<Map<number, HTMLSpanElement>>(new Map());
 
@@ -164,6 +165,29 @@ export function PrompterView({
     activeWordRef.current = 0;
     clockStartRef.current = performance.now();
   }, [script]);
+
+  // Keep TimelineRail positioned cleanly below the HUD even when it wraps.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !script.timeline) {
+      return;
+    }
+    const hud = canvas.querySelector('.prompter-hud');
+    if (!(hud instanceof HTMLElement)) {
+      return;
+    }
+    const updateHudHeight = () => {
+      const height = Math.ceil(hud.getBoundingClientRect().height);
+      canvas.style.setProperty('--hud-height', `${height}px`);
+    };
+    updateHudHeight();
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const observer = new ResizeObserver(updateHudHeight);
+    observer.observe(hud);
+    return () => observer.disconnect();
+  }, [script.timeline]);
 
   // Monotonic recording clock: keeps running even while listening is paused.
   useEffect(() => {
@@ -620,6 +644,13 @@ export function PrompterView({
     }
 
     let lastSpokenEndBlock: number | null = null;
+    for (const block of script.blocks) {
+      if (block.sectionIndex === null) {
+        lastSpokenEndBlock = block.index;
+      } else {
+        break;
+      }
+    }
     for (const section of script.timeline.sections) {
       if (section.startBlockIndex !== null && section.endBlockIndex !== null) {
         const starts = startSectionsByBlock.get(section.startBlockIndex) ?? [];
@@ -668,6 +699,7 @@ export function PrompterView({
 
   return (
     <section
+      ref={canvasRef}
       className="prompter-canvas"
       data-testid="prompter-canvas"
       data-mirror={settings.mirror ? 'true' : 'false'}

@@ -3,6 +3,8 @@ import { userEvent } from 'vitest/browser'
 import { mount } from '@yabbadabbadev/pepito/react'
 import { App } from '../src/App'
 import { createFakeSpeechProvider } from './helpers/fakeSpeechProvider'
+import '../src/styles/tokens.css'
+import '../src/styles/app.css'
 
 describe('Voice Teleprompter end-to-end flow (outside-in)', () => {
   beforeEach(() => {
@@ -468,5 +470,60 @@ describe('Voice Teleprompter end-to-end flow (outside-in)', () => {
     // Jump into timed section -> pace badge appears
     await userEvent.click(screen.getByTestId('timeline-tick-0'))
     await expect.element(screen.getByTestId('hud-pace-badge')).toBeVisible()
+  })
+
+  it('keeps mirrored text clear of TimelineRail, keeps TimelineRail below wrapped HUD, and orders cue-only sections after pre-header text', async () => {
+    const fake = createFakeSpeechProvider()
+    const script = [
+      'Texto previo.',
+      '',
+      '## [0:10] Pausa visual',
+      '> Entra título',
+      '',
+      '## [0:20] Inicio',
+      'Hola mundo aquí y allá para ocupar todo el ancho disponible en pantalla.',
+    ].join('\n')
+
+    const screen = await mount(<App speechProvider={fake.provider} />)
+    await userEvent.fill(screen.getByLabelText('Guion'), script)
+    await userEvent.click(
+      screen.getByRole('button', { name: /iniciar prompter/i }),
+    )
+
+    // 1. Document order: pre-header block < cue-only section < first spoken section
+    const preHeaderEl = document.querySelector('[data-block-index="0"]')!
+    const orphanHeaderEl = document.querySelector('[data-section-index="0"]')!
+    const inicioHeaderEl = document.querySelector('[data-section-index="1"]')!
+    expect(
+      preHeaderEl.compareDocumentPosition(orphanHeaderEl) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      orphanHeaderEl.compareDocumentPosition(inicioHeaderEl) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+
+    // 2. Mirror mode: .prompter-content must remain clear of .timeline-rail on the left
+    await userEvent.keyboard('m')
+    const widthSlider = screen.getByLabelText(/ancho de columna/i)
+    await userEvent.fill(widthSlider, '1000')
+    await expect
+      .element(screen.getByTestId('prompter-canvas'))
+      .toHaveAttribute('data-mirror', 'true')
+
+    const railRect = document
+      .querySelector('[data-testid="timeline-rail"]')!
+      .getBoundingClientRect()
+    const contentEl = document.querySelector('.prompter-content')!
+    const firstBlockRect = contentEl
+      .querySelector('.prompter-block')!
+      .getBoundingClientRect()
+    expect(firstBlockRect.left).toBeGreaterThanOrEqual(railRect.right)
+
+    // 3. Wrapped HUD: TimelineRail top must sit strictly below HUD bottom
+    const hudRect = document
+      .querySelector('.prompter-hud')!
+      .getBoundingClientRect()
+    expect(railRect.top).toBeGreaterThanOrEqual(hudRect.bottom)
   })
 })

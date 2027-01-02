@@ -1205,7 +1205,7 @@ dialog.shortcuts-modal[open] {
 }
 
 /* Script Timeline Rail & Inline Section Metadata */
-.prompter-canvas[data-has-timeline='true'] .prompter-content {
+.prompter-canvas[data-has-timeline='true'] .prompter-scroll {
   padding-left: max(108px, env(safe-area-inset-left, 0px));
 }
 
@@ -1215,7 +1215,7 @@ dialog.shortcuts-modal[open] {
 
 .timeline-rail {
   position: fixed;
-  top: calc(4.75rem + env(safe-area-inset-top, 0px));
+  top: calc(var(--hud-height, 4.75rem) + 12px);
   bottom: max(28px, env(safe-area-inset-bottom, 0px));
   left: max(12px, env(safe-area-inset-left, 0px));
   width: 66px;
@@ -1223,12 +1223,6 @@ dialog.shortcuts-modal[open] {
   display: flex;
   justify-content: flex-start;
   pointer-events: auto;
-}
-
-@media (max-width: 1200px) {
-  .timeline-rail {
-    top: calc(7.25rem + env(safe-area-inset-top, 0px));
-  }
 }
 
 .timeline-track {
@@ -1413,7 +1407,7 @@ dialog.shortcuts-modal[open] {
     display: none;
   }
 
-  .prompter-canvas[data-has-timeline='true'] .prompter-content {
+  .prompter-canvas[data-has-timeline='true'] .prompter-scroll {
     padding-left: max(48px, env(safe-area-inset-left, 0px));
   }
 
