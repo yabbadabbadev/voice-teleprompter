@@ -1,5 +1,7 @@
 import { useId } from 'react';
 import type { PrompterSettings, SpeechStatus } from '../core/types';
+import { formatTimestamp } from '../core/timeline';
+import type { TimelineState } from '../core/timeline';
 
 export interface PrompterHudProps {
   status: SpeechStatus;
@@ -7,6 +9,8 @@ export interface PrompterHudProps {
   settings: PrompterSettings;
   debugOpen: boolean;
   shortcutsOpen: boolean;
+  timelineState?: TimelineState | null;
+  onResetClock?: () => void;
   onToggleListening: () => void;
   onToggleAutoScroll: () => void;
   onAdjustFontSize: (delta: number) => void;
@@ -35,6 +39,8 @@ export function PrompterHud({
   settings,
   debugOpen,
   shortcutsOpen,
+  timelineState = null,
+  onResetClock,
   onToggleListening,
   onToggleAutoScroll,
   onAdjustFontSize,
@@ -49,6 +55,16 @@ export function PrompterHud({
 
   const isListening = status === 'listening' || status === 'reconnecting';
   const shouldDim = status === 'listening' && !shortcutsOpen;
+  const paceLabel =
+    timelineState &&
+    timelineState.paceStatus !== null &&
+    timelineState.deltaSec !== null
+      ? timelineState.paceStatus === 'on-pace'
+        ? 'En ritmo'
+        : timelineState.paceStatus === 'ahead'
+          ? `+${timelineState.deltaSec} s`
+          : `${timelineState.deltaSec} s`
+      : null;
 
   return (
     <header
@@ -99,6 +115,36 @@ export function PrompterHud({
           />
         </div>
       </div>
+
+      {timelineState && (
+        <div
+          className="hud-timeline-clock"
+          data-testid="hud-timeline-clock"
+          aria-live="off"
+        >
+          <span className="hud-clock-value" data-testid="hud-clock-value">
+            {`${formatTimestamp(timelineState.elapsedSec)} / ${formatTimestamp(timelineState.totalDurationSec)}`}
+          </span>
+          {paceLabel !== null && timelineState.paceStatus !== null && (
+            <span
+              className="hud-pace-badge"
+              data-testid="hud-pace-badge"
+              data-pace={timelineState.paceStatus}
+            >
+              {paceLabel}
+            </span>
+          )}
+          <button
+            type="button"
+            className="hud-button hud-button-compact"
+            onClick={onResetClock}
+            aria-label="Reiniciar reloj"
+            title="Reiniciar reloj (0:00)"
+          >
+            ↺
+          </button>
+        </div>
+      )}
 
       <div className="hud-group hud-group-display">
         <div className="hud-font-controls" role="group" aria-label="Tamaño de fuente">

@@ -105,4 +105,38 @@ describe('Editor flow (outside-in)', () => {
     await expect.element(screen.getByTestId('prompter-canvas')).toBeVisible()
     await expect.element(screen.getByText(expectedVersion)).not.toBeInTheDocument()
   })
+
+  it('shows section count, total duration, and format guide link for timed scripts', async () => {
+    const fake = createFakeSpeechProvider()
+    const timedScript = [
+      '## [0:00-0:25] Apertura · A cámara',
+      'Hola mundo aquí.',
+      '',
+      '## [0:25-1:10] Cierre',
+      'Hasta pronto.',
+    ].join('\n')
+    const screen = await mount(<App speechProvider={fake.provider} />)
+
+    const textarea = screen.getByLabelText('Guion')
+    await userEvent.fill(textarea, timedScript)
+
+    await expect.element(screen.getByText(/2 secciones/i)).toBeVisible()
+    await expect.element(screen.getByText('1:10', { exact: true })).toBeVisible()
+    await expect.element(screen.getByText(/5 palabras/i)).toBeVisible()
+
+    const formatLink = screen.getByRole('link', { name: /Formato de tiempos/i })
+    await expect.element(formatLink).toBeVisible()
+    await expect
+      .element(formatLink)
+      .toHaveAttribute(
+        'href',
+        'https://github.com/yabbadabbadev/voice-teleprompter/blob/main/docs/script-format.md',
+      )
+    await expect.element(formatLink).toHaveAttribute('target', '_blank')
+    await expect.element(formatLink).toHaveAttribute('rel', 'noreferrer')
+
+    // Plain script hides section/duration stats
+    await userEvent.fill(textarea, 'Solo texto plano.')
+    await expect.element(screen.getByText(/secci[oó]n/i)).not.toBeInTheDocument()
+  })
 })
