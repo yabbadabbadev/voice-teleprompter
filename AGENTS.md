@@ -6,7 +6,7 @@ Lean ground rules auto-loaded by AI agents working on `yabbadabbadev/voice-telep
 
 - **What:** Standalone, 100% client-side **Spanish voice-following teleprompter** SPA targeting Google Chrome on macOS (OBS + FaceTime HD webcam workflow).
 - **Stack:** Vite + React + TypeScript + plain CSS (CSS custom properties, zero UI framework, zero backend).
-- **Testing:** Vitest + `jsdom` + `@testing-library/react`.
+- **Testing:** Vitest Browser Mode (Playwright + `@yabbadabbadev/pepito/react`).
 - **Pipeline:** `SpeechProvider` (`src/speech/`) → `AlignmentEngine` + `SpanishNormalizer` + `ScriptParser` (`src/core/`) → `PrompterView` / `PrompterHud` / `DebugDrawer` (`src/components/`).
 
 ## Commands
@@ -28,14 +28,16 @@ Lean ground rules auto-loaded by AI agents working on `yabbadabbadev/voice-telep
 
 ## Agentic Ground Rules
 
-- **Chain of small steps (TDD):** Write failing tests first (RED), implement the minimum clean code (GREEN), and verify `npm test && npm run build` before committing.
-- **Focused agents:** Keep each task scoped to one vertical slice in its own isolated Orca child worktree (`--parent-worktree current`). Workers do not spawn subagents or self-approve reviews.
-- **Feedback flip:** Every slice gets an independent read-only review (spec compliance + code quality) before opening a PR.
+- **Chain of small steps (TDD):** Write failing tests first (RED), implement the minimum clean code (GREEN), and verify `npm run lint && npm test -- --run && npm run build` before committing.
+- **Focused slices & PRs:** `1 sub-issue = 1 slice = 1 Orca child worktree = 1 Draft PR` (`--parent-worktree current`, `Closes #<sub-issue>`, `Part of #<parent>`). Mark **Ready** only when local and CI checks are green. Workers do not spawn subagents or self-approve reviews.
+- **Feedback flip & review threads:** Every slice gets an independent read-only review before marking Ready. After pushing review fixes, resolve fixed threads via `resolveReviewThread` and check `mergeStateStatus` → [`docs/workflow/agentic-delivery.md`](docs/workflow/agentic-delivery.md).
+- **Event-driven PR tracking:** After opening or resuming a PR, read state once and launch `gh event listen` in the background (no polling); re-subscribe after each event while open → [`docs/workflow/agentic-delivery.md`](docs/workflow/agentic-delivery.md).
+- **Visual PR Artifacts:** For visible UI changes, publish/update a before/after visual report (desktop + `960×640`) with `gh pr-artifact`—never commit temporary screenshots to the repo → [`docs/workflow/agentic-delivery.md`](docs/workflow/agentic-delivery.md).
 - **Active partner & alignment:** Flag ambiguities, contradictions, or risky assumptions before coding—never silently guess around a broken requirement.
 - **Noise cancellation:** Keep responses concise, evidence-backed (file paths, commands, outputs), and free of filler.
 - **Extract knowledge:** When a session uncovers a non-obvious pitfall or rule, record it in docs/tests rather than leaving it in ephemeral chat.
 - **No unapproved external merges:** Never merge PRs into `main` without explicit user approval.
-- **Clean lifecycle:** Once a slice PR is merged, the orchestrator immediately removes its Orca child worktree (`--delete-branch`). Once all sub-issues of a `feature-plan` are closed, the orchestrator closes the parent issue and retires its own worktree.
+- **Clean lifecycle (squash-merge aware):** On `MERGED`, audit `git status --short --ignored`, `headRefOid`, stashes, and `childWorktreeIds`; remove clean child worktrees (`--delete-branch`), close the parent `feature-plan` issue once all sub-issues are closed, and retire the orchestrator worktree → [`docs/workflow/agentic-delivery.md`](docs/workflow/agentic-delivery.md).
 
 ## Reference Docs (Load On Demand)
 
