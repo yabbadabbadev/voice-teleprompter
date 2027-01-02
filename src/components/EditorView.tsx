@@ -12,9 +12,12 @@ import {
 import type { ScriptImportMode } from '../core/scriptDocument';
 import { version } from '../../package.json';
 import { parseScript } from '../core/scriptParser';
+import { formatTimestamp } from '../core/timeline';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
 const APP_VERSION_LABEL = `v${version}`;
+const FORMAT_GUIDE_URL =
+  'https://github.com/yabbadabbadev/voice-teleprompter/blob/main/docs/script-format.md';
 
 export interface EditorViewProps {
   script: string;
@@ -44,6 +47,10 @@ export function EditorView({
   const parsed = parseScript(script);
   const blockCount = parsed.blocks.length;
   const wordCount = parsed.tokens.length;
+  const sectionCount = parsed.timeline ? parsed.timeline.sections.length : 0;
+  const totalDurationLabel = parsed.timeline
+    ? formatTimestamp(parsed.timeline.totalDurationSec)
+    : null;
   const canStart = wordCount > 0;
   const isOnline = useOnlineStatus();
 
@@ -207,6 +214,20 @@ export function EditorView({
         </div>
         <div className="editor-actions">
           <div id="script-editor-stats" className="editor-stats" aria-live="polite">
+            {parsed.timeline && (
+              <>
+                <span className="editor-stat">
+                  {sectionCount} {sectionCount === 1 ? 'sección' : 'secciones'}
+                </span>
+                <span className="editor-stat-divider" aria-hidden="true">
+                  ·
+                </span>
+                <span className="editor-stat">{totalDurationLabel}</span>
+                <span className="editor-stat-divider" aria-hidden="true">
+                  ·
+                </span>
+              </>
+            )}
             <span className="editor-stat">
               {blockCount} {blockCount === 1 ? 'bloque' : 'bloques'}
             </span>
@@ -252,13 +273,23 @@ export function EditorView({
           <label htmlFor="script-editor" className="editor-label">
             Guion
           </label>
-          <button
-            type="button"
-            className="editor-upload-button"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            Cargar archivo
-          </button>
+          <div className="editor-label-actions">
+            <a
+              className="editor-format-link"
+              href={FORMAT_GUIDE_URL}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Formato de tiempos
+            </a>
+            <button
+              type="button"
+              className="editor-upload-button"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Cargar archivo
+            </button>
+          </div>
           <input
             ref={fileInputRef}
             type="file"

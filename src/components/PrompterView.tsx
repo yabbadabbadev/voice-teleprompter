@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlignmentEngine } from '../core/alignmentEngine';
+import { computeTimelineState, formatTimestamp } from '../core/timeline';
 import type {
   AlignmentResult,
   ParsedScript,
   PrompterSettings,
+  ScriptSection,
   SpeechErrorEvent,
   SpeechProvider,
   SpeechStatus,
@@ -13,6 +15,7 @@ import { WebSpeechProvider } from '../speech/webSpeechProvider';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { DebugDrawer } from './DebugDrawer';
 import { PrompterHud } from './PrompterHud';
+import { TimelineRail } from './TimelineRail';
 
 export interface PrompterViewProps {
   script: ParsedScript;
@@ -28,6 +31,39 @@ const MIN_FONT_SIZE_PX = 20;
 const MAX_FONT_SIZE_PX = 96;
 const SMOOTH_SCROLL_FACTOR = 0.12;
 const MANUAL_SCROLL_PAUSE_MS = 400;
+const CLOCK_TICK_MS = 250;
+
+function formatSectionRange(section: ScriptSection): string {
+  const start = formatTimestamp(section.startSec);
+  if (section.endSec > section.startSec) {
+    return `${start}–${formatTimestamp(section.endSec)}`;
+  }
+  return start;
+}
+
+function renderSectionHeader(section: ScriptSection) {
+  return (
+    <div
+      key={`section-header-${section.index}`}
+      className="prompter-section-header"
+      data-section-index={section.index}
+    >
+      <span className="prompter-section-time">{formatSectionRange(section)}</span>
+      <span className="prompter-section-title">{section.title}</span>
+      {section.meta && (
+        <span className="prompter-section-meta">{section.meta}</span>
+      )}
+    </div>
+  );
+}
+
+function renderCueLines(cues: ReadonlyArray<string>, keyPrefix: string) {
+  return cues.map((cue, idx) => (
+    <div key={`${keyPrefix}-cue-${idx}`} className="prompter-cue">
+      {cue}
+    </div>
+  ));
+}
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
@@ -70,6 +106,7 @@ export function PrompterView({
     interimText: string;
   }>({ finalText: '', interimText: '' });
   const [lastAlignment, setLastAlignment] = useState<AlignmentResult | null>(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const isOnline = useOnlineStatus();
 
   const [prevScript, setPrevScript] = useState(script);
@@ -79,7 +116,10 @@ export function PrompterView({
     setActiveWordIndex(0);
     setRecognizedFlash(null);
     setLastAlignment(null);
+    setElapsedSec(0);
   }
+
+  const clockStartRef = useRef<number>(0);
 
   const [defaultProvider] = useState<SpeechProvider>(
     () => speechProvider ?? new WebSpeechProvider({ lang: settings.lang })
@@ -87,6 +127,7 @@ export function PrompterView({
   const provider = speechProvider ?? defaultProvider;
 
   const engineRef = useRef<AlignmentEngine | null>(null);
+  const canvasRef = useRef<HTMLElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const wordElementsRef = useRef<Map<number, HTMLSpanElement>>(new Map());
 
@@ -117,11 +158,51 @@ export function PrompterView({
     autoScrollRef.current = autoScrollActive;
   }, [autoScrollActive]);
 
-  // Reset engine when script changes.
+  // Reset engine and clock baseline when script changes.
   useEffect(() => {
     engineRef.current = new AlignmentEngine(script);
     cursorRef.current = 0;
     activeWordRef.current = 0;
+    clockStartRef.current = performance.now();
+  }, [script]);
+
+  // Keep TimelineRail positioned cleanly below the HUD even when it wraps.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !script.timeline) {
+      return;
+    }
+    const hud = canvas.querySelector('.prompter-hud');
+    if (!(hud instanceof HTMLElement)) {
+      return;
+    }
+    const updateHudHeight = () => {
+      const height = Math.ceil(hud.getBoundingClientRect().height);
+      canvas.style.setProperty('--hud-height', `${height}px`);
+    };
+    updateHudHeight();
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const observer = new ResizeObserver(updateHudHeight);
+    observer.observe(hud);
+    return () => observer.disconnect();
+  }, [script.timeline]);
+
+  // Monotonic recording clock: keeps running even while listening is paused.
+  useEffect(() => {
+    if (!script.timeline) {
+      return;
+    }
+    clockStartRef.current = performance.now();
+    const intervalId = window.setInterval(() => {
+      const nextElapsed = Math.max(0, (performance.now() - clockStartRef.current) / 1000);
+      setElapsedSec(nextElapsed);
+    }, CLOCK_TICK_MS);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
   }, [script]);
 
   // Keep speech provider locale in sync with settings.
@@ -377,6 +458,31 @@ export function PrompterView({
     onExit();
   }, [onExit, provider]);
 
+  const handleResetClock = useCallback(() => {
+    clockStartRef.current = performance.now();
+    setElapsedSec(0);
+  }, []);
+
+  const handleSelectSection = useCallback(
+    (sectionIndex: number) => {
+      const section = script.timeline?.sections.find(
+        (candidate) => candidate.index === sectionIndex
+      );
+      if (!section) {
+        return;
+      }
+
+      if (section.startWordIndex !== null) {
+        setCursorAndSync(section.startWordIndex);
+        snapScrollToWord(section.startWordIndex);
+      }
+
+      clockStartRef.current = performance.now() - section.startSec * 1000;
+      setElapsedSec(section.startSec);
+    },
+    [script.timeline, setCursorAndSync, snapScrollToWord]
+  );
+
   const handleManualArrowScroll = useCallback(
     (direction: 1 | -1) => {
       manualPauseUntilRef.current = performance.now() + MANUAL_SCROLL_PAUSE_MS;
@@ -504,6 +610,86 @@ export function PrompterView({
       ? script.tokens[cursorWordIndex].blockIndex
       : 0;
 
+  const clampedTimelineWordIndex =
+    script.tokens.length > 0
+      ? Math.min(activeWordIndex, script.tokens.length - 1)
+      : 0;
+
+  const timelineState = useMemo(() => {
+    if (!script.timeline) {
+      return null;
+    }
+    return computeTimelineState(
+      script.timeline,
+      elapsedSec,
+      clampedTimelineWordIndex
+    );
+  }, [clampedTimelineWordIndex, elapsedSec, script.timeline]);
+
+  const sectionLayout = useMemo(() => {
+    const startSectionsByBlock = new Map<number, ScriptSection[]>();
+    const endSectionsByBlock = new Map<number, ScriptSection[]>();
+    const orphanAfterBlock = new Map<number, ScriptSection[]>();
+    const leadingOrphans: ScriptSection[] = [];
+    const trailingOrphans: ScriptSection[] = [];
+
+    if (!script.timeline) {
+      return {
+        startSectionsByBlock,
+        endSectionsByBlock,
+        orphanAfterBlock,
+        leadingOrphans,
+        trailingOrphans,
+      };
+    }
+
+    let lastSpokenEndBlock: number | null = null;
+    for (const block of script.blocks) {
+      if (block.sectionIndex === null) {
+        lastSpokenEndBlock = block.index;
+      } else {
+        break;
+      }
+    }
+    for (const section of script.timeline.sections) {
+      if (section.startBlockIndex !== null && section.endBlockIndex !== null) {
+        const starts = startSectionsByBlock.get(section.startBlockIndex) ?? [];
+        starts.push(section);
+        startSectionsByBlock.set(section.startBlockIndex, starts);
+
+        const ends = endSectionsByBlock.get(section.endBlockIndex) ?? [];
+        ends.push(section);
+        endSectionsByBlock.set(section.endBlockIndex, ends);
+
+        lastSpokenEndBlock = section.endBlockIndex;
+      } else if (lastSpokenEndBlock === null) {
+        leadingOrphans.push(section);
+      } else {
+        const after = orphanAfterBlock.get(lastSpokenEndBlock) ?? [];
+        after.push(section);
+        orphanAfterBlock.set(lastSpokenEndBlock, after);
+      }
+    }
+
+    // If trailing orphans sit after the final spoken block of the script, keep them at the end.
+    const lastBlockIndex =
+      script.blocks.length > 0
+        ? script.blocks[script.blocks.length - 1].index
+        : null;
+    if (lastBlockIndex !== null && orphanAfterBlock.has(lastBlockIndex)) {
+      trailingOrphans.push(...(orphanAfterBlock.get(lastBlockIndex) ?? []));
+      orphanAfterBlock.delete(lastBlockIndex);
+    }
+
+    return {
+      startSectionsByBlock,
+      endSectionsByBlock,
+      orphanAfterBlock,
+      leadingOrphans,
+      trailingOrphans,
+    };
+  }, [script.blocks, script.timeline]);
+
   const fallbackNotice =
     status === 'unsupported'
       ? 'Reconocimiento de voz no soportado en este navegador. Usa scroll manual (↑/↓) o auto-scroll constante (S).'
@@ -513,9 +699,11 @@ export function PrompterView({
 
   return (
     <section
+      ref={canvasRef}
       className="prompter-canvas"
       data-testid="prompter-canvas"
       data-mirror={settings.mirror ? 'true' : 'false'}
+      data-has-timeline={script.timeline ? 'true' : 'false'}
     >
       <h1 className="visually-hidden">Prompter</h1>
 
@@ -525,6 +713,8 @@ export function PrompterView({
         settings={settings}
         debugOpen={debugOpen}
         shortcutsOpen={shortcutsOpen}
+        timelineState={timelineState}
+        onResetClock={handleResetClock}
         onToggleListening={handleToggleListening}
         onToggleAutoScroll={handleToggleAutoScroll}
         onAdjustFontSize={handleAdjustFontSize}
@@ -534,6 +724,14 @@ export function PrompterView({
         onOpenShortcuts={onOpenShortcuts}
         onExit={handleExit}
       />
+
+      {script.timeline && timelineState && (
+        <TimelineRail
+          timeline={script.timeline}
+          state={timelineState}
+          onSelectSection={handleSelectSection}
+        />
+      )}
 
       {(!isOnline || fallbackNotice) && (
         <div className="prompter-notices">
@@ -575,59 +773,98 @@ export function PrompterView({
             paddingTop: `${settings.readingZonePercent}dvh`,
           }}
         >
+          {sectionLayout.leadingOrphans.map((section) => (
+            <div key={`orphan-lead-${section.index}`} className="prompter-section-orphan">
+              {renderSectionHeader(section)}
+              {renderCueLines(section.cues, `section-${section.index}`)}
+            </div>
+          ))}
+
           {script.blocks.map((block) => {
             const blockTokens = script.tokens.slice(
               block.startWordIndex,
               block.endWordIndex + 1
             );
-            return (
-              <p
-                key={block.index}
-                className="prompter-block"
-                data-block-index={block.index}
-              >
-                {blockTokens.map((token, idx) => {
-                  const state =
-                    token.index < activeWordIndex
-                      ? 'read'
-                      : token.index === activeWordIndex
-                        ? 'active'
-                        : 'upcoming';
-                  const isRecentlyRecognized =
-                    recognizedFlash?.wordIndex === token.index;
+            const startingSections =
+              sectionLayout.startSectionsByBlock.get(block.index) ?? [];
+            const endingSections =
+              sectionLayout.endSectionsByBlock.get(block.index) ?? [];
+            const followingOrphans =
+              sectionLayout.orphanAfterBlock.get(block.index) ?? [];
 
-                  return (
-                    <span key={token.index}>
-                      <span
-                        ref={(el) => {
-                          if (el) {
-                            wordElementsRef.current.set(token.index, el);
-                          } else {
-                            wordElementsRef.current.delete(token.index);
+            return (
+              <div key={block.index}>
+                {startingSections.map((section) => renderSectionHeader(section))}
+                {block.cues.length > 0 &&
+                  renderCueLines(block.cues, `block-${block.index}`)}
+                <p
+                  className="prompter-block"
+                  data-block-index={block.index}
+                >
+                  {blockTokens.map((token, idx) => {
+                    const state =
+                      token.index < activeWordIndex
+                        ? 'read'
+                        : token.index === activeWordIndex
+                          ? 'active'
+                          : 'upcoming';
+                    const isRecentlyRecognized =
+                      recognizedFlash?.wordIndex === token.index;
+
+                    return (
+                      <span key={token.index}>
+                        <span
+                          ref={(el) => {
+                            if (el) {
+                              wordElementsRef.current.set(token.index, el);
+                            } else {
+                              wordElementsRef.current.delete(token.index);
+                            }
+                          }}
+                          data-testid={`word-${token.index}`}
+                          data-state={state}
+                          data-recognized-recent={
+                            isRecentlyRecognized ? 'true' : undefined
                           }
-                        }}
-                        data-testid={`word-${token.index}`}
-                        data-state={state}
-                        data-recognized-recent={
-                          isRecentlyRecognized ? 'true' : undefined
-                        }
-                        data-flash-phase={
-                          isRecentlyRecognized
-                            ? recognizedFlash.phase
-                            : undefined
-                        }
-                        className="prompter-word"
-                        onClick={() => handleWordClick(token.index)}
-                      >
-                        {token.raw}
+                          data-flash-phase={
+                            isRecentlyRecognized
+                              ? recognizedFlash.phase
+                              : undefined
+                          }
+                          className="prompter-word"
+                          onClick={() => handleWordClick(token.index)}
+                        >
+                          {token.raw}
+                        </span>
+                        {idx < blockTokens.length - 1 ? ' ' : ''}
                       </span>
-                      {idx < blockTokens.length - 1 ? ' ' : ''}
-                    </span>
-                  );
-                })}
-              </p>
+                    );
+                  })}
+                </p>
+                {endingSections.map((section) =>
+                  section.cues.length > 0
+                    ? renderCueLines(section.cues, `section-end-${section.index}`)
+                    : null
+                )}
+                {followingOrphans.map((section) => (
+                  <div
+                    key={`orphan-after-${section.index}`}
+                    className="prompter-section-orphan"
+                  >
+                    {renderSectionHeader(section)}
+                    {renderCueLines(section.cues, `section-${section.index}`)}
+                  </div>
+                ))}
+              </div>
             );
           })}
+
+          {sectionLayout.trailingOrphans.map((section) => (
+            <div key={`orphan-trail-${section.index}`} className="prompter-section-orphan">
+              {renderSectionHeader(section)}
+              {renderCueLines(section.cues, `section-${section.index}`)}
+            </div>
+          ))}
         </div>
       </div>
 
