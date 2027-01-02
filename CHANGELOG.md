@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/yabbadabbadev/voice-teleprompter/compare/v0.3.0...v0.4.0) (2027-01-02)
+
+
+### Features
+
+* **core:** parse annotated markdown timeline and add pacing helpers ([#50](https://github.com/yabbadabbadev/voice-teleprompter/issues/50)) ([5901977](https://github.com/yabbadabbadev/voice-teleprompter/commit/5901977b6f9827e58d8a8963834245328281b803))
+
 ## [0.3.0](https://github.com/yabbadabbadev/voice-teleprompter/compare/v0.2.0...v0.3.0) (2026-12-22)
 
 
