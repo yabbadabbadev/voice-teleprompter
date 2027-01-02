@@ -43,4 +43,5 @@ Lean ground rules auto-loaded by AI agents working on `yabbadabbadev/voice-telep
 
 - **Design Spec:** `docs/superpowers/specs/2026-12-19-voice-teleprompter-design.md`
 - **Implementation Plan:** `docs/superpowers/plans/2026-12-19-voice-teleprompter.md`
+- **Timed Script Format (User & Agent Guide):** `docs/script-format.md`
 - **Orchestrator & Orca/GitHub Sub-Issue Runbook:** `docs/workflow/agentic-delivery.md` (read when creating `feature-plan` issues, Orca child worktrees, or stacked PRs)
