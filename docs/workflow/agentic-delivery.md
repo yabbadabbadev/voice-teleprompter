@@ -37,7 +37,7 @@ The user talks **only** to the orchestrator in the parent Orca worktree. For eac
 2. **Implement (TDD):** Follow RED → GREEN → verify (`npm run lint && npm test -- --run && npm run build`) and commit locally without pushing straight to `main`.
 3. **Review (Feedback Flip):** Generate a diff package (`git diff -U10 <base>..<head>`) and run an **independent read-only review** to verify spec compliance and code quality. Fix Critical/Important findings (each with a failing test first for code fixes) before marking the PR ready.
 4. **Open PR in Draft & Link in Orca:**
-   - Push the slice branch and open a **Draft PR** (`--draft`) with `Closes #<slice-issue>` and `Part of #<parent>` (stacked on the previous slice branch if unmerged, or targeting `main`).
+   - Push the slice branch and open a **Draft PR** (`--draft`) titled `<type>(<scope>): [Slice <N>] <summary>` (keeping Conventional Commit prefix for Release Please) with `Closes #<slice-issue>` and `Part of #<parent>` (stacked on the previous slice branch if unmerged, or targeting `main`).
    - Attach the PR to the child worktree and mark it `in-review` once moved to Ready:
      ```bash
      orca reference add --worktree name:slice-<N>-<slug> --url <pr-url> --json
@@ -74,9 +74,9 @@ After applying, verifying, and pushing fixes for review comments:
 
 For PRs with visible UI changes (`src/components/` or `src/styles/`):
 
-- Publish a visual **PR Artifact** via `gh pr-artifact publish` using a stable name (e.g., `Informe visual de cambios`).
-- Include real before/after screenshots (desktop and narrow `960×640`), plus a concise verification summary.
-- Update the artifact if screens change, or re-associate its commit (`gh pr-artifact edit <pr> <num> --commit <full-40-char-sha>`) when only docs/metadata advance.
+- Publish an interactive **`embedded_html` PR Artifact** (`.html`, self-contained with compressed WebP data URIs to stay well under the artifact size limit) via `gh pr-artifact publish --type embedded_html` using a stable name (e.g., `Comparativa visual interactiva`).
+- Include real before/after captures (desktop `1440×900` and compact `960×640`) with a **draggable before/after divider** (`role="slider"`, pointer drag + `←`/`→`, `Shift` ±10%, `Home`/`End`), a **Lado a lado** toggle, and a concise verification summary — matching the pattern from `allyme`.
+- Update the artifact if screens change, or re-associate its commit (`gh pr-artifact edit <pr> <num> --commit <full-40-char-sha>`) when rebasing or updating metadata.
 - **Never** commit temporary screenshots to the repository and do not dump full visual reports into PR descriptions or comments.
 
 ## 6. Merging & Safe Lifecycle Cleanup (Squash-Merge Aware)
